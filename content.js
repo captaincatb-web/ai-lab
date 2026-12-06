@@ -39,3 +39,25 @@ with urlopen(req, timeout=30) as response:
 print(result["choices"][0]["message"]["content"])`;
 const cover=`<svg viewBox="0 0 280 150" fill="none" aria-hidden="true"><rect x="25" y="18" width="230" height="114" rx="13" fill="#173a2d"/><path d="M25 43H255" stroke="#779888" opacity=".5"/><circle cx="39" cy="31" r="3" fill="#d9f3a8"/><circle cx="49" cy="31" r="3" fill="#789887"/><circle cx="59" cy="31" r="3" fill="#789887"/><text x="39" y="69" font-family="monospace" font-size="12" fill="#d9f3a8">&gt; LLM API</text><path d="M40 83H139M40 94H112M40 105H128" stroke="#91b1a1" stroke-width="4" stroke-linecap="round"/><rect x="169" y="62" width="65" height="48" rx="8" fill="#d9f3a8"/><text x="201.5" y="81" text-anchor="middle" fill="#18372b" font-family="monospace" font-size="10" font-weight="bold">MODEL</text><text x="201.5" y="96" text-anchor="middle" fill="#18372b" font-family="monospace" font-size="11">{ API }</text></svg>`;
 const hubs=[["news", "AI 뉴스", "NEWS", "최신 소식과 공식 발표", "정기 뉴스 수집은 아직 연결하지 않았습니다. 공식 발표를 확인할 수 있는 출처를 먼저 제공합니다.", [["공식 업데이트", "OpenAI 뉴스", "제품·연구 발표 원문", "https://openai.com/news/"], ["공식 업데이트", "Google AI Blog", "AI 연구 및 제품 소식", "https://blog.google/technology/ai/"], ["공식 업데이트", "Anthropic 뉴스", "제품과 연구 소식", "https://www.anthropic.com/news"]]], ["tools", "AI 도구", "TOOLS", "무료 API 및 유용한 도구", "무료 제공 여부와 계정별 한도는 각 공식 문서에서 확인하세요.", [["무료 API 가이드", "무료 LLM API로 첫 AI 자동화 시작하기", "Groq 및 Gemini 연결의 시작점", "#guide/free-llm-api"], ["공식 자료", "Groq API", "모델·요금·사용 한도", "https://console.groq.com/docs/rate-limits"], ["공식 자료", "Gemini API", "모델별 요금과 무료 등급", "https://ai.google.dev/gemini-api/docs/pricing"]]], ["automation", "업무 자동화", "AUTO", "대시보드·에이전트·MCP", "작은 업무부터 실험하고 실제 결과로 검증합니다.", [["실전 가이드", "로컬 HTML 대시보드, 작게 시작하기", "KPI와 필터부터 구현", "#guide/static-dashboard"], ["실전 가이드", "AI 에이전트 업무 인계 체크리스트", "업무 상태와 검수 기준", "#guide/agent-workflow"], ["외부 참고 프로젝트", "Excel Search MCP", "msaltnet의 로컬 Excel 검색 MCP 프로젝트", "https://github.com/msaltnet/excel-search-mcp"]]], ["projects", "프로젝트", "BUILD", "직접 만드는 서비스와 공개 프로젝트", "현재 운영 중인 사이트와 시범 개발 프로젝트를 구분합니다.", [["시범 개발", "AI LAB", "지금 보고 있는 기술 지식 플랫폼. 정적 HTML v0.5", "#home"], ["구축 중", "AI 사단 협업 시스템", "다중 AI 업무 배분과 검수 원칙", "#guide/agent-workflow"]]], ["devlog", "개발일지", "LOG", "개발 과정과 실제 구현 기록", "완료된 구현과 아직 검증하지 않은 기능을 구분합니다.", [["2026.12.06 · v0.5", "공개 콘텐츠 분리", "공개용 자료 중심으로 구성 및 업데이트 구조 개선", "#about"], ["2026.12.06 · v0.1", "첫 정적 웹사이트 구현", "검색·필터·상세 가이드 및 모바일 화면 구축", "#guides"]]], ["resources", "자료실", "LIBRARY", "코드·프롬프트·공식 문서", "직접 작성한 자료와 외부 참고 자료를 구분해 제공합니다.", [["자체 예제", "Python 무료 LLM API 코드", "가이드 본문에 복사 가능한 예제 수록", "#guide/free-llm-api"], ["외부 참고", "무료 LLM API 목록", "커뮤니티 관리 무료 모델 목록", "https://github.com/mnfst/awesome-free-llm-apis"]]]];
+
+const newsArticles=[
+  {
+    "id": "dots-plus-20261202",
+    "title": "ChatGPT Plus로 확대된 Dots, 먼저 움직이는 AI 비서",
+    "summary": "OpenAI가 12월 2일 Dots 제공 범위를 확대했다. 사용자의 선호와 상황에 맞춰 지속적인 일을 맡는 AI 비서가 더 많은 Plus 이용자에게 제공된다.",
+    "published": "2026.12.06",
+    "announced": "2026.12.02",
+    "source": "https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/",
+    "sourceName": "OpenAI 공식 발표",
+    "facts": [
+      "OpenAI는 ChatGPT Plus 이용자를 대상으로 Dots 제공 지역과 범위를 확대한다고 발표했다.",
+      "Dots는 지속적인 업무를 맡고 사용자의 선호를 파악해 먼저 도움을 줄 기회를 찾는 개인 AI 비서다.",
+      "공식 활용 예시는 구매 가격 인하 확인과 승인 후 환급 요청 준비, 일정 충돌 확인, 조건에 맞는 주거 매물 탐색 등이다."
+    ],
+    "practical": "AI LAB의 활용 제안: 반복 업무 하나부터 맡겨 보자. 예를 들어 관심 있는 기술의 신규 발표를 찾아 정리해 달라고 요청하고, 결과의 출처와 정확성을 확인한 뒤 업무 범위를 넓히는 방식이다.",
+    "caution": "이용 가능 여부는 계정·지역별로 다를 수 있다. 일부 외부 작업은 사용자 승인이 필요하며, 모든 작업이 자동 실행되는 것은 아니다. 민감한 자료의 제공과 외부 작업 승인에 주의하자."
+  }
+];
+const newsHub=hubs.find(h=>h[0]==='news');
+newsHub[4]='공식 발표를 바탕으로 핵심 내용과 활용 아이디어를 정리합니다. 현재는 검수 후 게시하는 시범 운영입니다.';
+newsHub[5].unshift(...newsArticles.map(n=>['AI 뉴스 · '+n.announced,n.title,n.summary,'#news/'+n.id]));
