@@ -1,0 +1,39 @@
+name: Dots Groq synthetic news fixture B
+on:
+  push:
+    branches: ['test/dots-synthetic-news-20261206']
+    paths: ['.github/workflows/dots-synthetic-groq-b-20261206.yml']
+permissions:
+  contents: read
+concurrency:
+  group: dots-news-groq-b-20261206
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.run_attempt == 1 && !github.event.created && github.event.head_commit.message == 'AI-CORPS-24 one distinct Groq synthetic quality trial'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install --disable-pip-version-check 'httpx==0.28.1' 'groq==1.7.0'
+      - name: Offline validation gate cases
+        run: |
+          PYTHONPATH=scripts python3 - <<'PY'
+          from synthetic_news_router import *
+          a=mock_draft()
+          assert check_news_reason(a)=="ok"
+          assert check_news_reason(a,NEWS_PROMPT_B)=="source_facts"
+          assert check_news_reason("bad JSON",NEWS_PROMPT_B)=="invalid_json"
+          assert check_news_reason(a.replace("가상","가상2"))=="unexpected_digits"
+          assert check_news_reason(a.replace("가상","실제"))=="synthetic_label"
+          b=a.replace(SOURCE_TITLE,SOURCE_B["title"])
+          for x,y in zip(FACTS,FACTS_B): b=b.replace(x,y)
+          assert check_news_reason(b,NEWS_PROMPT_B)=="ok"
+          print("GROQ_FIXTURE_B_OFFLINE assertions=6")
+          PY
+      - name: One new Groq request, no publication, no Gemini replay
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: python3 scripts/synthetic_news_router.py groq-b "$(mktemp -d)/pilot.sqlite"
