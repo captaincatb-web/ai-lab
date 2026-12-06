@@ -5,6 +5,7 @@ import argparse, datetime as dt, hashlib, json, re
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from news_pipeline import ROOT, canonical, validate, published_urls, parse_date
+from daily_editorial_quality import check_presentation,check_review
 
 MODELS={"general":"gemini-3.5-flash-lite","analysis":"openai/gpt-oss-120b"}
 FIELDS={"summary","practical","caution","hook","cta"}
@@ -30,7 +31,10 @@ def editor_prompt(s):
             +json.dumps({"title":s["title"],"facts":s["facts"],"fixture":s["fixture"]},ensure_ascii=False))
 def assemble(s,e):
     validate_locked(s)
-    if not isinstance(e,dict) or set(e)!=FIELDS:raise ValueError("editor fields")
+    if not isinstance(e,dict) or set(e)-{"presentation","editorial_review"}!=FIELDS:raise ValueError("editor fields")
+    if "presentation" in e:check_presentation(s,e["presentation"])
+    if "editorial_review" in e:check_review(e["editorial_review"])
+    e={k:e[k] for k in FIELDS}
     if any(not isinstance(x,str) or not 8<=len(x)<=65 or len(re.findall(r"[가-힣]",x))<8 for x in e.values()):raise ValueError("editor language/length")
     if any(re.search(r"\d|https?://|[<>]",x) for x in e.values()):raise ValueError("editor unsafe/new number")
     if s["fixture"] and "가상" not in e["summary"]:raise ValueError("missing fixture label")
@@ -46,9 +50,11 @@ def stage(s,e,out,kind="general",day=None):
     scenes=[{"seconds":5,"title":draft["title"],"subtitle":e["hook"],"voice":e["hook"]}]
     scenes.extend({"seconds":6,"title":"핵심 사실 "+str(i+1),"subtitle":f,"voice":f} for i,f in enumerate(s["facts"]))
     scenes.append({"seconds":5,"title":"공식 발표 확인","subtitle":e["cta"],"voice":e["cta"]})
-    storyboard={"id":cid,"status":"fixture" if s["fixture"] else "candidate","source":s["url"],"aspect_ratio":"9:16","duration_seconds":28,"scenes":scenes}
+    if "presentation" in e:
+        scenes=[{"seconds":5,"title":a["headline"],"subtitle":a["key"],"caption":a["caption"],"voice":a["voice"]} for a in e["presentation"]]
+    storyboard={"id":cid,"status":"fixture" if s["fixture"] else "candidate","source":s["url"],"aspect_ratio":"9:16","duration_seconds":sum(a["seconds"] for a in scenes),"scenes":scenes}
     meta={"content_id":cid,"title":draft["title"][:89]+" #Shorts","description":draft["summary"]+"\n\n공식 출처: "+s["url"]+"\nAI 음성 및 자체 그래픽으로 제작한 뉴스 설명 영상입니다.","tags":["AI LAB","AI 뉴스"],"categoryId":"28","privacyStatus":"private","selfDeclaredMadeForKids":False,"containsSyntheticMedia":True,"source":s["url"]}
-    report={"id":cid,"status":"FIXTURE_NOT_FOR_PUBLISH" if s["fixture"] else "REVIEW_REQUIRED","fixture":s["fixture"],"model_candidate":model_for(kind),"editor_origin":"supplied_reviewed_editor_no_live_api","facts_locked":True,"evidence":s["evidence"],"semantic_fact_review":False,"publish":False}
+    report={"id":cid,"status":"FIXTURE_NOT_FOR_PUBLISH" if s["fixture"] else "REVIEW_REQUIRED","fixture":s["fixture"],"model_candidate":model_for(kind),"editor_origin":"supplied_reviewed_editor_no_live_api","facts_locked":True,"evidence":s["evidence"],"semantic_fact_review":False,"editorial_review":e.get("editorial_review"),"publish":False}
     for name,v in (("article.json",article),("storyboard.json",storyboard),("youtube.json",meta),("review.json",report)):save(out/name,v)
     text=(ROOT/"content.js").read_text(encoding="utf-8")
     m=re.search(r"(const newsArticles\s*=\s*)(\[.*?\])(;(\s*)const newsHub)",text,re.S)

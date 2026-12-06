@@ -44,16 +44,22 @@ def frame(s,i,n,t,seconds,prior,total,host,fixture=False,overlay=False):
     else:put(d,f"AI NEWS  /  {i+1:02d}",(64,218,896,262),34,"#91a5bf",30)
     p=min(1,max(0,t/.65));ease=1-(1-p)**3
     y=300+int(36*(1-ease))
-    d.rounded_rectangle((64,y,896,840),28,fill="#14263a",outline="#2b465f",width=2)
-    d.rectangle((64,y,73,840),fill=accent)
-    put(d,s["title"],(94,y+42,870,y+240),86,white,38)
-    d.line((94,y+248,866,y+248),fill="#37506c",width=2)
-    put(d,s["subtitle"],(94,y+278,870,818),60,accent,34)
+    if "caption" in s:
+        put(d,s["title"],(64,y+18,896,y+180),66,white,42)
+        key=s["subtitle"]
+        put(d,key,(64,y+200,896,825),200 if len(key)<=8 else 112,accent,52)
+        d.line((64,850,896,850),fill="#37506c",width=2)
+    else:
+        d.rounded_rectangle((64,y,896,840),28,fill="#14263a",outline="#2b465f",width=2)
+        d.rectangle((64,y,73,840),fill=accent)
+        put(d,s["title"],(94,y+42,870,y+240),86,white,38)
+        d.line((94,y+248,866,y+248),fill="#37506c",width=2)
+        put(d,s["subtitle"],(94,y+278,870,818),60,accent,34)
     put(d,"SOURCE  "+host,(64,902,896,942),32,"#9fb2c8",26,False)
     d.rounded_rectangle((64,952,896,1120),20,fill="#192c42")
     d.rectangle((64,952,73,1120),fill=accent)
     # Scene-level narration cue, not claimed as word-level alignment.
-    put(d,s["voice"],(86,965,878,1110),44,white,28)
+    put(d,s.get("caption",s["voice"]),(86,965,878,1110),48,white,30)
     put(d,f"BRIEF  {i+1}/{n}",(64,1152,890,1208),32,mint,28)
     if overlay:
         mask=Image.new("RGBA",(W,H));m=ImageDraw.Draw(mask)

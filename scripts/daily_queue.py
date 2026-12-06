@@ -3,6 +3,7 @@ import argparse,datetime as dt,hashlib,json
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from daily_content import stage
+from daily_editorial_quality import check_presentation,check_review
 from news_pipeline import ROOT,parse_date
 
 def load_queue(path,now=None):
@@ -17,6 +18,8 @@ def load_queue(path,now=None):
     reviewed=parse_date(d["reviewed_at"])
     if not dt.timedelta(0)<=now-reviewed<=dt.timedelta(hours=24):raise ValueError("review time")
     if not isinstance(d["review_note"],str) or len(d["review_note"])<20:raise ValueError("source review note")
+    check_presentation(d["source"],d["editor"].get("presentation"))
+    check_review(d["editor"].get("editorial_review"))
     cid="news-"+hashlib.sha256(d["source"]["url"].encode()).hexdigest()[:16]
     for other in path.parent.glob("*.json"):
         if other==path:continue

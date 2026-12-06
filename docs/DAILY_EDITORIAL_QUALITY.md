@@ -1,0 +1,6 @@
+# Editorial quality gate
+- Viewer first: the first scene answers who and what changed; explain relevance in the final scene.
+- Screen: one message, short headline (22 chars max), main keyword/number (18 max), supporting caption (28 max); narration up to 105 chars. No full narration duplication on screen. Explain jargon; preserve eligibility, uncertainty, figures and source meaning.
+- Writer and reviewer stages are separate. The AI reviewer reads official source independently, challenges unsupported facts, awkward translations, redundant wording, missing subject/impact. Revise and review again before returning PASS. Required review fields in daily_editorial_quality.py. A boolean report alone does not prove independent judgment.
+- Code checks structure, lengths, repeated text, number matching, a known jargon pattern, explicit review checklist. Not a substitute for semantic verification. Candidate only: final rendered video/audio quality still needs verification and production publish path remains disabled.
+- User should not routinely proofread: AI handles routine review, user sees exceptions/major decisions. Future independent Gemini/Groq cross-review needs free quota admission and live integration, not currently active.
