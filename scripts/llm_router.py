@@ -25,8 +25,7 @@ def day_start(m,now):
 def reserve(c,m,task,inp,out,now):
     c.execute("BEGIN IMMEDIATE")
     try:
-        if c.execute("SELECT 1 FROM calls WHERE task=? AND status IN ('ok','pending','uncertain')",(task,)).fetchone(): return False
-        if c.execute("SELECT 1 FROM calls WHERE task=? AND model=?",(task,m["id"])).fetchone(): return False
+        if c.execute("SELECT 1 FROM calls WHERE task=?",(task,)).fetchone(): return False
         if c.execute("SELECT 1 FROM blocks WHERE scope=? AND until>?",(m["scope"],now)).fetchone(): return False
         # Aggregate conservatively by provider scope across models when shared quotas unknown.
         for start,req,tok in [(now-60,m["rpm"],m["tpm"]),(day_start(m,now),m["rpd"],m["tpd"])]:
@@ -86,7 +85,7 @@ def call(m,prompt,max_out):
         if "gpt-oss" in m["id"]:kw["reasoning_effort"]="low"
         raw=Groq(api_key=key,max_retries=0,timeout=35).chat.completions.with_raw_response.create(**kw)
         r=raw.parse()
-        return r.choices[0].message.content or "",r.usage.prompt_tokens,r.usage.completion_tokens,safe_headers(raw.headers)
+        return r.choices[0].message.content or "",r.usage.prompt_tokens,r.usage.completion_tokens,{**safe_headers(raw.headers),"http_status":200}
     import httpx
     key=os.environ["GEMINI_API_KEY"]
     if m["id"]=="gemini-3.5-flash-lite":
@@ -98,14 +97,16 @@ def call(m,prompt,max_out):
 def execute(c,m,task,prompt,transport=call,now=None,max_out=MAX_OUT):
     now=time.time() if now is None else now
     # Only bounded synthetic public prompts allowed in this pilot, generous byte-based reserve.
-    if prompt!=PROMPT:raise ValueError("Pilot only supports fixed synthetic prompt")
+    from synthetic_news_router import NEWS_PROMPT,check_news
+    if prompt not in {PROMPT,NEWS_PROMPT}:raise ValueError("Pilot only supports fixed synthetic prompts")
     inp=len(prompt.encode())+128
     if not reserve(c,m,task,inp,max_out,now):return {"model":m["id"],"status":"deferred"}
     t=time.monotonic()
     try:
         answer,i,o,h=transport(m,prompt,max_out)
         if not isinstance(i,int) or not isinstance(o,int) or min(i,o)<0:raise ValueError("Invalid usage")
-        status="ok" if answer.strip()=="42" else "quality_fail"
+        passed=(answer.strip()=="42") if prompt==PROMPT else check_news(answer)
+        status="ok" if passed else "quality_fail"
         finish(c,m,task,status,i,o,round(time.monotonic()-t,3),h)
     except Exception as e:
         response=getattr(e,"response",None)
@@ -120,10 +121,10 @@ def execute(c,m,task,prompt,transport=call,now=None,max_out=MAX_OUT):
         finish(c,m,task,status,inp,max_out,round(time.monotonic()-t,3),h)
     return {"model":m["id"],"status":status}
 
-def route(c,task_type,task,eligible,transport=call,now=None,*,max_out=MAX_OUT):
+def route(c,task_type,task,eligible,transport=call,now=None,*,max_out=MAX_OUT,prompt=PROMPT):
     for name in ORDERS[task_type]:
         if name not in eligible:continue
-        result=execute(c,MODELS[name],task,PROMPT,transport,now,max_out=max_out)
+        result=execute(c,MODELS[name],task,prompt,transport,now,max_out=max_out)
         # Different provider may be used only on later admission, not after an ambiguous call.
         if result["status"]!="deferred":return result
     return {"status":"waiting"}
