@@ -14,6 +14,9 @@ def check_deep_dive(sections):
     if "background" not in seen or "meaning" not in seen:raise ValueError("deep dive missing context")
     return sections
 def enhance_template(template):
+    # Production renderer now handles deepDive, metrics, figures and references natively.
+    if "function showNewsArticle(n)" in template and "Array.isArray(n.deepDive)" in template and "dd-metrics" in template:
+        return template
     marker="add('h2','어떻게 활용할까?');"
     if template.count(marker)!=1:raise ValueError("article renderer changed; review template")
     code="if(Array.isArray(n.deepDive)){for(const section of n.deepDive){add('h2',section.heading);for(const para of section.body.split('\\n').filter(Boolean)){add('p',para);}}}"

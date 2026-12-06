@@ -11,6 +11,9 @@ class DeepDiveTests(unittest.TestCase):
     def test_markup(self):
         self.rows[0]["body"]+="<script>"
         with self.assertRaises(ValueError):check_deep_dive(self.rows)
+    def test_current_production_template(self):
+        s="function showNewsArticle(n){if(Array.isArray(n.deepDive)){} } .dd-metrics{}"
+        self.assertEqual(enhance_template(s),s)
     def test_template(self):
         s=enhance_template("add('h2','어떻게 활용할까?');")
         self.assertIn("n.deepDive",s)
