@@ -1,6 +1,9 @@
 name: Groq smoke test
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/groq-smoke.yml']
 permissions:
   contents: read
 concurrency:
@@ -9,15 +12,17 @@ concurrency:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
+      - name: Install official Groq SDK
+        run: python3 -m pip install --disable-pip-version-check 'groq==1.7.0'
       - name: Test one API call and create review-only draft
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         shell: bash
         run: |
           python3 - <<'PY'
-          import os, json, urllib.request, urllib.error, sys, html
+          import os, json, sys, html
           key = os.environ.get("GROQ_API_KEY", "")
           if not key:
               sys.exit("Missing GROQ_API_KEY repository secret")
@@ -32,27 +37,27 @@ jobs:
               "max_completion_tokens": 700,
               "temperature": 0.2
           }
-          request = urllib.request.Request(
-              "https://api.groq.com/openai/v1/chat/completions",
-              data=json.dumps(payload).encode(),
-              headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
-              method="POST")
+          from groq import Groq, APIStatusError, APIConnectionError
+          client = Groq(api_key=key, max_retries=0, timeout=45.0)
           try:
-              with urllib.request.urlopen(request, timeout=45) as response:
-                  result = json.load(response)
-                  status = response.status
-          except urllib.error.HTTPError as e:
-              try:
-                  error = json.loads(e.read(16384)).get("error", {})
-                  code = error.get("code", "")
-                  kind = error.get("type", "")
-              except Exception:
-                  code, kind = "", ""
-              known = {"model_permission_blocked_org", "model_permission_blocked_project", "permissions_error", "invalid_api_key", "rate_limit_exceeded", "invalid_request_error", "model_not_found", "model_decommissioned"}
-              diagnostic = ", ".join(v for v in (code, kind) if isinstance(v,str) and v in known)
-              sys.exit("Groq HTTP error: " + str(e.code) + "; diagnostic: " + (diagnostic or "unknown") + " (no retry, no fallback)")
-          except Exception:
+              result = client.chat.completions.create(**payload).model_dump()
+              status = 200
+          except APIStatusError as e:
+              body = e.body if isinstance(e.body, dict) else {}
+              err = body.get("error", body)
+              if not isinstance(err, dict):
+                  err = {}
+              known = {"model_permission_blocked_org", "model_permission_blocked_project", "permissions_error", "model_terms_required", "invalid_api_key", "rate_limit_exceeded", "invalid_request_error", "model_not_found", "model_decommissioned"}
+              diagnostic = ", ".join(v for v in (err.get("code"), err.get("type")) if isinstance(v,str) and v in known)
+              raw = e.response.text
+              content_type = e.response.headers.get("content-type", "")
+              response_type = "json" if "json" in content_type else "html" if "html" in content_type else "other"
+              edge = "cloudflare_1010" if "error code: 1010" in raw.lower() else "unspecified"
+              sys.exit("Groq HTTP error: " + str(e.status_code) + "; diagnostic: " + (diagnostic or "unknown") + "; response: " + response_type + "; edge: " + edge + " (no retry, no fallback)")
+          except APIConnectionError:
               sys.exit("Groq connection failed (details suppressed)")
+          except Exception:
+              sys.exit("Groq SDK request failed (details suppressed)")
           try:
               choice = result["choices"][0]
               if choice["finish_reason"] != "stop":
