@@ -35,3 +35,31 @@ class RouterTest(unittest.TestCase):
         self.assertFalse(reserve(self.c,MODELS["gemini-4-hydrogen"],"one",100,20,self.n))
     def test_no_private_prompt(self):
         with self.assertRaises(ValueError):execute(self.c,MODELS["openai/gpt-oss-120b"],"one","other",self.ok,self.n)
+
+    def test_auto_gemini_native_and_duplicate(self):
+        import httpx, os
+        from unittest.mock import patch
+        expected={"candidates":[{"content":{"parts":[{"text":"ignore","thought":True},{"text":"42"}]}}],
+                  "usageMetadata":{"promptTokenCount":14,"candidatesTokenCount":2}}
+        url="https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
+        resp=httpx.Response(200,json=expected,request=httpx.Request("POST",url))
+        eligible={"openai/gpt-oss-20b","gemini-3.5-flash-lite"}
+        with patch.dict(os.environ,{"GEMINI_API_KEY":"mock-only"}), patch("httpx.post",return_value=resp) as post:
+            result=route(self.c,"general","native-once",eligible,now=self.n,max_out=64)
+            self.assertEqual(result,{"model":"gemini-3.5-flash-lite","status":"ok"})
+            self.assertEqual(route(self.c,"general","native-once",eligible,now=self.n,max_out=64),{"status":"waiting"})
+            post.assert_called_once()
+            self.assertEqual(post.call_args.args[0],url)
+            self.assertFalse(post.call_args.kwargs["follow_redirects"])
+            self.assertEqual(post.call_args.kwargs["json"]["generationConfig"]["maxOutputTokens"],64)
+        self.assertEqual(self.c.execute("SELECT inp,out FROM calls").fetchone(),(14,2))
+
+    def test_native_503_is_not_retried_or_sent_to_groq(self):
+        import httpx, os
+        from unittest.mock import patch
+        resp=httpx.Response(503,headers={"retry-after":"120"},request=httpx.Request("POST","https://generativelanguage.googleapis.com"))
+        eligible={"openai/gpt-oss-20b","gemini-3.5-flash-lite"}
+        with patch.dict(os.environ,{"GEMINI_API_KEY":"mock-only"}), patch("httpx.post",return_value=resp) as post:
+            self.assertEqual(route(self.c,"general","native-503",eligible,now=self.n)["status"],"http_503")
+            post.assert_called_once()
+        self.assertFalse(reserve(self.c,MODELS["gemini-3.5-flash-lite"],"later",100,20,self.n+119))
