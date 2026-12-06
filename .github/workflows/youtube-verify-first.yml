@@ -1,0 +1,53 @@
+name: Verify first private YouTube upload
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/youtube-verify-first.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.run_attempt == 1 && github.event.head_commit.message == 'Verify existing private video without uploading'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install --disable-pip-version-check 'google-api-python-client==2.198.0' 'google-auth==2.56.2'
+      - name: Inspect existing video read-only
+        env:
+          YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
+        run: |
+          python3 - <<'PY'
+          import sys,json
+          sys.path.insert(0,"scripts")
+          from youtube_cloud import authenticate, CHANNEL, META
+          try:
+              api=authenticate()
+              doc=json.loads(META.read_text(encoding="utf-8"))
+              c=api.channels().list(part="contentDetails",mine=True).execute(num_retries=0)
+              items=c.get("items",[])
+              if len(items)!=1 or items[0]["id"]!=CHANNEL: raise ValueError()
+              uploads=items[0]["contentDetails"]["relatedPlaylists"]["uploads"]
+              ids=[];page=None
+              for _ in range(4):
+                  result=api.playlistItems().list(part="contentDetails",playlistId=uploads,maxResults=50,pageToken=page).execute(num_retries=0)
+                  ids.extend(x["contentDetails"]["videoId"] for x in result.get("items",[]))
+                  page=result.get("nextPageToken")
+                  if not page:break
+              matches=[]
+              for start in range(0,len(ids),50):
+                  r=api.videos().list(part="snippet,status,processingDetails",id=",".join(ids[start:start+50])).execute(num_retries=0)
+                  matches.extend(x for x in r.get("items",[]) if x["snippet"]["title"]==doc["title"] and doc["source"] in x["snippet"]["description"] and doc["content_id"] in x["snippet"]["description"])
+              if len(matches)!=1:
+                  print("VERIFY_MATCH_COUNT",len(matches));raise SystemExit(1)
+              v=matches[0];s=v["status"];p=v.get("processingDetails",{})
+              result={"match_count":1,"privacy":s.get("privacyStatus"),"upload_status":s.get("uploadStatus"),"processing_status":p.get("processingStatus")}
+              allowed={"private","public","unlisted","uploaded","processed","failed","rejected","deleted","processing","succeeded","terminated",None}
+              if any(x not in allowed for x in list(result.values())[1:]):raise ValueError()
+              print("YOUTUBE_VERIFY "+json.dumps(result))
+          except Exception as e:
+              print("VERIFY_FAILED "+type(e).__name__);raise SystemExit(1)
+          PY
