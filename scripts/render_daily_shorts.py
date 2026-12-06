@@ -30,6 +30,18 @@ def put(d,text,rect,size,color,minimum=32,bold=True):
     d.multiline_text(rect[:2],msg,font=f,fill=color,spacing=12)
     if not (SAFE[0]<=box[0]<=box[2]<=SAFE[2] and SAFE[1]<=box[1]<=box[3]<=SAFE[3]):
         raise ValueError("unsafe text")
+def put_key(d,text,rect,maximum,color):
+    # Avoid an orphan syllable on a second line: the headline/key must fit one line.
+    x,y,r,b=rect
+    for size in range(maximum,51,-2):
+        f=ImageFont.truetype(FONT+"Bold.ttf",size)
+        box=d.textbbox((x,y),text,font=f)
+        if box[0]>=x and box[2]<=r and box[3]<=b and "\n" not in text:
+            d.text((x,y),text,font=f,fill=color)
+            if not (SAFE[0]<=box[0]<=box[2]<=SAFE[2] and SAFE[1]<=box[1]<=box[3]<=SAFE[3]):raise ValueError("unsafe key")
+            return
+    raise ValueError("main key must be shorter")
+
 def frame(s,i,n,t,seconds,prior,total,host,fixture=False,overlay=False):
     im=Image.new("RGB",(W,H),"#0b1523");d=ImageDraw.Draw(im)
     for x in range(0,W,90):d.line((x,0,x,H),fill="#101e30")
@@ -47,7 +59,7 @@ def frame(s,i,n,t,seconds,prior,total,host,fixture=False,overlay=False):
     if "caption" in s:
         put(d,s["title"],(64,y+18,896,y+180),66,white,42)
         key=s["subtitle"]
-        put(d,key,(64,y+200,896,825),200 if len(key)<=8 else 112,accent,52)
+        put_key(d,key,(64,y+200,896,825),200 if len(key)<=8 else 112,accent)
         d.line((64,850,896,850),fill="#37506c",width=2)
     else:
         d.rounded_rectangle((64,y,896,840),28,fill="#14263a",outline="#2b465f",width=2)

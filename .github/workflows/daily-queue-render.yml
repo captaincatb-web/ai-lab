@@ -57,6 +57,9 @@ jobs:
       - name: Render candidate (no upload or publication)
         if: steps.candidate.outputs.ready == 'true'
         run: python3 scripts/render_daily_shorts.py daily-candidate --model-dir tts-model
+      - name: Check rendered video and audio
+        if: steps.candidate.outputs.ready == 'true'
+        run: python3 scripts/daily_media_qa.py daily-candidate
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: steps.candidate.outputs.ready == 'true'
         with:
