@@ -1,0 +1,69 @@
+{
+  "date_kst": "2026-12-06",
+  "source": {
+    "url": "https://openai.com/index/expanding-ai-access-california-government",
+    "publisher": "OpenAI 공식 발표",
+    "date": "2026-12-04T16:00:00+00:00",
+    "title": "캘리포니아 공공기관, 챗GPT 사용료 반값",
+    "summary": "make our AI tools available to California’s state and local government workforce / ChatGPT Enterprise with no monthly platform fee per user / 50% discount on usage",
+    "facts": [
+      "오픈AI는 캘리포니아주와 협약을 맺고 주정부와 지방정부 직원의 AI 이용 확대를 추진합니다.",
+      "지원 조건에 맞는 기관은 챗GPT 엔터프라이즈의 사용자별 월 기본요금을 내지 않습니다.",
+      "이들 기관의 챗GPT 사용료는 50% 할인됩니다."
+    ],
+    "evidence": [
+      "make our AI tools available to California’s state and local government workforce",
+      "ChatGPT Enterprise with no monthly platform fee per user",
+      "50% discount on usage"
+    ],
+    "fixture": false
+  },
+  "editor": {
+    "summary": "미국 캘리포니아의 지원 대상 공공기관이 챗GPT를 더 저렴하게 이용할 수 있게 됩니다.",
+    "practical": "문서 검토와 예산 관리 등 행정 업무에 AI를 활용하는 것이 협약의 목적입니다.",
+    "caution": "일반 이용자는 이번 혜택의 대상이 아니며 행정 서비스 개선 효과는 아직 확정되지 않았습니다.",
+    "hook": "오픈AI가 캘리포니아 공공기관의 챗GPT 도입 비용을 낮춥니다.",
+    "cta": "공공기관의 업무 효율이 실제로 개선되는지는 지켜봐야 합니다.",
+    "presentation": [
+      {
+        "headline": "미국 캘리포니아",
+        "key": "챗GPT 반값",
+        "caption": "지원 대상 공공기관",
+        "voice": "오픈AI가 캘리포니아 공공기관에 챗GPT 사용료 할인 혜택을 제공합니다."
+      },
+      {
+        "headline": "직원 한 명당",
+        "key": "월 기본료 면제",
+        "caption": "챗GPT 기업용 서비스",
+        "voice": "지원 조건에 맞는 주정부와 지방정부 기관은 직원별 월 기본요금을 내지 않습니다."
+      },
+      {
+        "headline": "챗GPT 사용료",
+        "key": "50% 할인",
+        "caption": "일반 이용자는 제외",
+        "voice": "지원 대상 기관의 사용료는 오십 퍼센트 할인됩니다. 일반 이용자는 해당하지 않습니다."
+      },
+      {
+        "headline": "도입하는 이유",
+        "key": "행정 업무 개선",
+        "caption": "문서 검토 · 예산 관리",
+        "voice": "문서 검토나 예산 관리를 돕는 것이 목표입니다. 실제 효과는 지켜봐야 합니다."
+      }
+    ],
+    "editorial_review": {
+      "reviewer": "AI_EDITORIAL_REVIEW",
+      "verdict": "PASS",
+      "checks": {
+        "source_accuracy": true,
+        "plain_korean": true,
+        "first_three_seconds": true,
+        "one_message_per_scene": true,
+        "no_redundancy": true,
+        "audience_relevance": true
+      },
+      "note": "ChatGPT 작성 후 별도 편집 검토: 공식 발표의 대상·기업용 서비스·기본료 면제·사용료 할인·행정 활용 목적을 재대조. 첫 화면에 지역과 할인 대상 표시, 무료 오해 방지, 행정 개선은 목표로 한정. 독립 모델 호출 및 실제 시청자 이해도 시험은 미실시."
+    }
+  },
+  "reviewed_at": "2026-12-06T17:48:15+09:00",
+  "review_note": "OpenAI 2026-12-04 공식 발표 원문 대조. 같은 소재의 이전 렌더 후보는 게시되지 않았으며 이번 날짜 큐는 최초 등록. ChatGPT 편집 검토 단계만 수행, 공개 및 업로드 승인 아님."
+}
