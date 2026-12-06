@@ -1,0 +1,58 @@
+name: Dots native Gemini verification 2026-12-06
+on:
+  push:
+    branches: ['test/dots-gemini-native-20261206']
+    paths: ['.github/workflows/dots-gemini-native-20261206.yml']
+permissions: {}
+concurrency:
+  group: dots-gemini-native-20261206
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.run_attempt == 1 && !github.event.created && github.event.head_commit.message == 'AI-CORPS-24 Dots run native Flash-Lite once 20261206'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: One native Flash-Lite request, with no redirects or retries
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time, socket, urllib.request, urllib.error, sys
+          key = os.environ.get('GEMINI_API_KEY', '')
+          if not key or key[-4:].lower() not in {"9ojw","90jw","8mgk","mqys"}:
+              sys.exit('BLOCKED_KEY_NOT_MATCHING_SHOWN_FREE_PROJECT')
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          model = 'gemini-3.5-flash-lite'
+          result = {'task': 'AI-CORPS-24-dots-native-20261206-01', 'model': model}
+          req = urllib.request.Request(
+              'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent',
+              method='POST', headers={'x-goog-api-key': key, 'Content-Type':'application/json'},
+              data=json.dumps({'contents':[{'parts':[{'text':'What is 7 times 6? Reply only with the number.'}]}],
+                               'generationConfig':{'maxOutputTokens':64,'temperature':0}}).encode())
+          start = time.monotonic()
+          try:
+              with urllib.request.build_opener(NoRedirect).open(req, timeout=50) as resp:
+                  result['http'] = resp.status
+                  body = json.load(resp)
+              candidate = (body.get('candidates') or [{}])[0]
+              exact = ''.join(part.get('text','') for part in candidate.get('content',{}).get('parts',[]) if not part.get('thought')).strip() == '42'
+              result.update(ok=exact, finish=candidate.get('finishReason'))
+              result.update({name: body.get('usageMetadata',{}).get(name) for name in ('promptTokenCount','candidatesTokenCount','thoughtsTokenCount','totalTokenCount')})
+          except urllib.error.HTTPError as exc:
+              result.update(ok=False,http=exc.code,error='HTTPError')
+              try:
+                  status = json.load(exc).get('error',{}).get('status')
+                  if isinstance(status,str) and status.isascii() and status.replace('_','').isalpha(): result['api_status']=status
+              except Exception:
+                  pass
+          except (TimeoutError, socket.timeout):
+              result.update(ok=False,http=None,error='Timeout',outcome='unknown')
+          except Exception as exc:
+              result.update(ok=False,http=None,error=type(exc).__name__,outcome='unknown')
+          result['seconds'] = round(time.monotonic() - start, 3)
+          print('DOTS_NATIVE ' + json.dumps(result))
+          sys.exit(0 if result['ok'] else 1)
+          PY
