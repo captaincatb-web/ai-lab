@@ -17,5 +17,9 @@ class PipelineTests(unittest.TestCase):
         s={"caption":text,"voice":text,"visual":text}
         good={"title":text,"summary":text,"facts":[text]*3,"practical":text,"caution":text,"shorts":{"hook":text,"scenes":[s]*3,"cta":text}}
         self.assertEqual(validate(good),good)
+        short={"caption":"핵심 소식","voice":text,"visual":"텍스트 카드"}
+        good["shorts"]["scenes"]=[short]*3
+        self.assertEqual(validate(good),good)
+        with self.assertRaises(ValueError): validate(dict(good,shorts=dict(good["shorts"],scenes=[dict(short,caption="English")]*3)))
         with self.assertRaises(ValueError): validate(dict(good,title="English title"))
 if __name__=="__main__": unittest.main()
