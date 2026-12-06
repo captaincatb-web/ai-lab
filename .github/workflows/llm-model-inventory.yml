@@ -1,0 +1,50 @@
+name: Read-only LLM model inventory
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/llm-model-inventory.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install --disable-pip-version-check 'groq==1.7.0'
+      - name: List Groq models without generation
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os,json,re
+          from groq import Groq
+          try:
+              rows=Groq(api_key=os.environ["GROQ_API_KEY"],max_retries=0,timeout=25).models.list().data
+              ids=sorted(x.id for x in rows if re.fullmatch(r"[A-Za-z0-9._/-]{1,120}",x.id))
+              print("GROQ_MODEL_INVENTORY "+json.dumps(ids))
+          except Exception as e:
+              print("GROQ_INVENTORY_FAILED "+type(e).__name__)
+              raise SystemExit(1)
+          PY
+      - name: List Gemini models without generation
+        if: always()
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import sys,os,json,re
+          sys.path.insert(0,"scripts")
+          from llm_router import discover_gemini
+          try:
+              data=discover_gemini(os.environ["GEMINI_API_KEY"])
+              rows={k:{"methods":[m for m in v["methods"] if re.fullmatch(r"[A-Za-z0-9]{1,80}",m)]} for k,v in sorted(data.items()) if re.fullmatch(r"[A-Za-z0-9._/-]{1,120}",k)}
+              print("GEMINI_MODEL_INVENTORY "+json.dumps(rows))
+          except Exception as e:
+              print("GEMINI_INVENTORY_FAILED "+type(e).__name__)
+              raise SystemExit(1)
+          PY
