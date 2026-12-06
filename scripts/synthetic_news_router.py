@@ -27,18 +27,30 @@ facts에는 아래 사실 세 문장을 그대로 복사하고, title 또는 sum
 새 날짜·숫자·사실, URL, HTML, 코드 블록 금지. 제안은 가정으로 표시한다.
 """ + SOURCE["title"] + "\n" + "\n".join(FACTS)
 
+FACTS_B=("시범 서비스는 주민센터 두 곳에서 운영됩니다.",
+         "신청을 받는 기간은 한 주일입니다.",
+         "시범 기간에는 참여 비용을 받지 않습니다.")
+RSS_B=f"""<rss><channel><item><title>가상 솔빛시 주민센터 대기 안내 시범 운영</title><link>https://openai.com/synthetic-router-fixture-b-not-a-real-article/</link><pubDate>Sun, 06 Dec 2026 04:05:00 GMT</pubDate><description>{' '.join(FACTS_B)}</description></item></channel></rss>""".encode()
+SOURCE_B=select(parse_feed(RSS_B,"Synthetic fixture only",FIXED_NOW),set())
+NEWS_PROMPT_B=NEWS_PROMPT.split(SOURCE["title"],1)[0]+SOURCE_B["title"]+"\n"+"\n".join(FACTS_B)
+
+def check_news_reason(answer,prompt=NEWS_PROMPT):
+    expected=FACTS_B if prompt==NEWS_PROMPT_B else FACTS
+    try: d=json.loads(answer)
+    except (ValueError,TypeError): return "invalid_json"
+    try: d=validate(d)
+    except ValueError as e:
+        labels={"schema":"fields","Korean language validation":"korean_length","facts":"facts_shape",
+                "shorts":"shorts_shape","scenes":"scenes_shape","scene language":"scene_language",
+                "unexpected link or markup":"unsafe_markup"}
+        return labels.get(str(e),"invalid_schema")
+    if {f.strip() for f in d["facts"]}!=set(expected): return "source_facts"
+    if "가상" not in d["title"]+" "+d["summary"]: return "synthetic_label"
+    if any(ch.isdigit() for ch in json.dumps(d,ensure_ascii=False)): return "unexpected_digits"
+    return "ok"
+
 def check_news(answer):
-    try:
-        d=validate(json.loads(answer))
-        if {f.strip() for f in d["facts"]}!=set(FACTS):
-            return False
-        if "가상" not in d["title"]+" "+d["summary"]:
-            return False
-        if any(ch.isdigit() for ch in json.dumps(d,ensure_ascii=False)):
-            return False
-        return True
-    except (ValueError,TypeError,KeyError):
-        return False
+    return check_news_reason(answer)=="ok"
 
 def mock_draft():
     line="가상 도서관 안내를 살펴봅니다"
@@ -132,6 +144,23 @@ class SyntheticTests(unittest.TestCase):
             self.assertEqual(fresh.execute("SELECT COUNT(*),sum(inp),sum(out) FROM calls").fetchone(),(1,80,80))
         finally: fresh.close()
 
+def new_groq_case(path):
+    from llm_router import db,route
+    if os.environ.get("GITHUB_RUN_ATTEMPT")!="1" or not os.environ.get("GROQ_API_KEY"):
+        raise SystemExit("Blocked outside approved first test or no key")
+    task="AI-CORPS-24-synthetic-news-20261206-groq-fixture-B"
+    c=db(path)
+    r=route(c,"analysis",task,ELIGIBLE,prompt=NEWS_PROMPT_B,max_out=1150)
+    rows=c.execute("SELECT model,status,inp,out,elapsed,headers FROM calls WHERE task=?",(task,)).fetchall()
+    assert len(rows)==1
+    model,status,inp,out,elapsed,meta=rows[0]
+    detail=json.loads(meta)
+    print("SYNTH_GROQ_B "+json.dumps(dict(model=model,status=status,validation=detail.get("validation"),
+          http=detail.get("http_status"),input=inp if status in {"ok","quality_fail"} else None,
+          output=out if status in {"ok","quality_fail"} else None,seconds=elapsed,publication=False)))
+    c.close()
+    return 0 if r=={"model":"openai/gpt-oss-120b","status":"ok"} else 1
+
 def live(kind,path):
     from llm_router import db,route
     if os.environ.get("GITHUB_RUN_ATTEMPT")!="1":
@@ -167,8 +196,9 @@ def replay(path):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
-    p.add_argument("mode",choices=["general","analysis","replay"])
+    p.add_argument("mode",choices=["general","analysis","replay","groq-b"])
     p.add_argument("ledger")
     a=p.parse_args()
     if a.mode=="replay": replay(a.ledger)
+    elif a.mode=="groq-b": raise SystemExit(new_groq_case(a.ledger))
     else: raise SystemExit(live(a.mode,a.ledger))
