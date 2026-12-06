@@ -1,0 +1,222 @@
+{
+  "as_of": "2026-12-06",
+  "limits_source": "user supplied console limits; candidate API IDs require live validation",
+  "threshold": 0.8,
+  "models": [
+    {
+      "provider": "groq",
+      "id": "openai/gpt-oss-120b",
+      "kind": "chat",
+      "rpm": 30,
+      "rpd": 1000,
+      "tpm": 8000,
+      "tpd": 200000,
+      "tasks": [
+        "analysis",
+        "coding"
+      ],
+      "scope": "groq-org",
+      "token_basis": "total_conservative",
+      "status": "candidate"
+    },
+    {
+      "provider": "groq",
+      "id": "openai/gpt-oss-20b",
+      "kind": "chat",
+      "rpm": 30,
+      "rpd": 1000,
+      "tpm": 8000,
+      "tpd": 200000,
+      "tasks": [
+        "general",
+        "routine"
+      ],
+      "scope": "groq-org",
+      "token_basis": "total_conservative",
+      "status": "candidate"
+    },
+    {
+      "provider": "groq",
+      "id": "qwen/qwen3.8-27b",
+      "kind": "chat",
+      "rpm": 30,
+      "rpd": 1000,
+      "tpm": 8000,
+      "tpd": 200000,
+      "tasks": [
+        "coding",
+        "general"
+      ],
+      "scope": "groq-org",
+      "token_basis": "total_conservative",
+      "status": "candidate"
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-4-hydrogen",
+      "kind": "chat",
+      "rpm": 5,
+      "rpd": 20,
+      "tpm": 250000,
+      "tpd": null,
+      "tasks": [
+        "analysis"
+      ],
+      "scope": "gemini-project",
+      "token_basis": "input",
+      "status": "candidate"
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-3.8-flash",
+      "kind": "chat",
+      "rpm": 5,
+      "rpd": 20,
+      "tpm": 250000,
+      "tpd": null,
+      "tasks": [
+        "coding"
+      ],
+      "scope": "gemini-project",
+      "token_basis": "input",
+      "status": "candidate"
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-3.6-flash",
+      "kind": "chat",
+      "rpm": 5,
+      "rpd": 20,
+      "tpm": 250000,
+      "tpd": null,
+      "tasks": [
+        "general"
+      ],
+      "scope": "gemini-project",
+      "token_basis": "input",
+      "status": "candidate"
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-3.5-flash-lite",
+      "kind": "chat",
+      "rpm": 15,
+      "rpd": 500,
+      "tpm": 250000,
+      "tpd": null,
+      "tasks": [
+        "general",
+        "routine"
+      ],
+      "scope": "gemini-project",
+      "token_basis": "input",
+      "status": "candidate"
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-3.1-flash-lite",
+      "kind": "chat",
+      "rpm": 15,
+      "rpd": 500,
+      "tpm": 250000,
+      "tpd": null,
+      "tasks": [
+        "general",
+        "routine"
+      ],
+      "scope": "gemini-project",
+      "token_basis": "input",
+      "status": "candidate"
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-3-flash",
+      "kind": "chat",
+      "rpm": 5,
+      "rpd": 20,
+      "tpm": 250000,
+      "tpd": null,
+      "tasks": [
+        "general"
+      ],
+      "scope": "gemini-project",
+      "token_basis": "input",
+      "status": "candidate"
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-2.5-flash-lite",
+      "kind": "chat",
+      "rpm": 10,
+      "rpd": 20,
+      "tpm": 250000,
+      "tpd": null,
+      "tasks": [
+        "general"
+      ],
+      "scope": "gemini-project",
+      "token_basis": "input",
+      "status": "candidate"
+    },
+    {
+      "provider": "gemini",
+      "id": "gemma-4-31b-it",
+      "kind": "chat",
+      "rpm": 30,
+      "rpd": 14400,
+      "tpm": 16000,
+      "tpd": null,
+      "tasks": [
+        "routine"
+      ],
+      "scope": "gemini-project",
+      "token_basis": "input",
+      "status": "candidate"
+    },
+    {
+      "provider": "gemini",
+      "id": "gemma-4-26b-a4b-it",
+      "kind": "chat",
+      "rpm": 30,
+      "rpd": 14400,
+      "tpm": 16000,
+      "tpd": null,
+      "tasks": [
+        "routine"
+      ],
+      "scope": "gemini-project",
+      "token_basis": "input",
+      "status": "candidate"
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-decision-1",
+      "kind": "decision",
+      "rpm": 200,
+      "rpd": 10000,
+      "tpm": 50000,
+      "tpd": null,
+      "tasks": [
+        "classification"
+      ],
+      "scope": "gemini-project",
+      "token_basis": "input",
+      "status": "candidate"
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-embedding-2",
+      "kind": "embedding",
+      "rpm": 100,
+      "rpd": 1000,
+      "tpm": 30000,
+      "tpd": null,
+      "tasks": [
+        "retrieval"
+      ],
+      "scope": "gemini-project",
+      "token_basis": "input",
+      "status": "candidate"
+    }
+  ]
+}
