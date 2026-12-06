@@ -1,0 +1,40 @@
+name: Approved free-tier generation test 2026-12-06
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/llm-free-test-20261206.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ai-lab-llm-pilot
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.run_attempt == 1 && github.event.head_commit.message == 'Run one approved free-tier generation smoke test 2026-12-06'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts -p 'test_llm_router.py' -v
+      - run: python3 -m pip install --disable-pip-version-check 'groq==1.7.0'
+      - name: Three approved Groq generation calls maximum
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_FREE_CONFIRMED: 'true'
+        run: python3 scripts/llm_router.py groq
+      - name: Three approved Gemini generation calls maximum
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_FREE_CONFIRMED: 'true'
+        run: |
+          python3 - <<'PY'
+          import os,sys
+          k=os.environ.get("GEMINI_API_KEY","")
+          if not k or k[-4:].lower() not in {"9ojw","90jw","8mgk","mqys"}:
+              sys.exit("BLOCKED_KEY_NOT_MATCHING_SHOWN_FREE_PROJECT")
+          print("GEMINI_KEY_SUFFIX_MATCH")
+          PY
+          python3 scripts/llm_router.py gemini
