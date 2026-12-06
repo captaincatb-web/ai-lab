@@ -6,6 +6,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 from news_pipeline import ROOT, canonical, validate, published_urls, parse_date
 from daily_editorial_quality import check_presentation,check_review
+from daily_deep_dive import check_deep_dive,enhance_template
 
 MODELS={"general":"gemini-3.5-flash-lite","analysis":"openai/gpt-oss-120b"}
 FIELDS={"summary","practical","caution","hook","cta"}
@@ -31,9 +32,10 @@ def editor_prompt(s):
             +json.dumps({"title":s["title"],"facts":s["facts"],"fixture":s["fixture"]},ensure_ascii=False))
 def assemble(s,e):
     validate_locked(s)
-    if not isinstance(e,dict) or set(e)-{"presentation","editorial_review"}!=FIELDS:raise ValueError("editor fields")
+    if not isinstance(e,dict) or set(e)-{"presentation","editorial_review","deep_dive"}!=FIELDS:raise ValueError("editor fields")
     if "presentation" in e:check_presentation(s,e["presentation"])
     if "editorial_review" in e:check_review(e["editorial_review"])
+    if "deep_dive" in e:check_deep_dive(e["deep_dive"])
     e={k:e[k] for k in FIELDS}
     if any(not isinstance(x,str) or not 8<=len(x)<=65 or len(re.findall(r"[가-힣]",x))<8 for x in e.values()):raise ValueError("editor language/length")
     if any(re.search(r"\d|https?://|[<>]",x) for x in e.values()):raise ValueError("editor unsafe/new number")
@@ -47,6 +49,7 @@ def stage(s,e,out,kind="general",day=None):
     cid="news-"+hashlib.sha256(s["url"].encode()).hexdigest()[:16]
     out.mkdir(parents=True,exist_ok=False)
     article={"id":cid,"title":draft["title"],"summary":draft["summary"],"published":day,"announced":parse_date(s["date"]).strftime("%Y.%m.%d"),"source":s["url"],"sourceName":s["publisher"],"facts":draft["facts"],"practical":draft["practical"],"caution":draft["caution"]}
+    if "deep_dive" in e:article["deepDive"]=check_deep_dive(e["deep_dive"])
     scenes=[{"seconds":5,"title":draft["title"],"subtitle":e["hook"],"voice":e["hook"]}]
     scenes.extend({"seconds":6,"title":"핵심 사실 "+str(i+1),"subtitle":f,"voice":f} for i,f in enumerate(s["facts"]))
     scenes.append({"seconds":5,"title":"공식 발표 확인","subtitle":e["cta"],"voice":e["cta"]})
@@ -67,6 +70,7 @@ def stage(s,e,out,kind="general",day=None):
     site=out/"site";site.mkdir()
     (site/"content.js").write_text(changed,encoding="utf-8")
     template=(ROOT/"template.html").read_text(encoding="utf-8")
+    if "deep_dive" in e:template=enhance_template(template)
     if template.count("/*__CONTENT_BLOCK__*/")!=1:raise ValueError("website template")
     (site/"index.html").write_text(template.replace("/*__CONTENT_BLOCK__*/",changed),encoding="utf-8")
     return report
