@@ -1,9 +1,6 @@
 name: Groq smoke test
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/groq-smoke.yml']
 permissions:
   contents: read
 concurrency:
@@ -45,7 +42,15 @@ jobs:
                   result = json.load(response)
                   status = response.status
           except urllib.error.HTTPError as e:
-              sys.exit("Groq HTTP error: " + str(e.code) + " (no retry, no fallback)")
+              try:
+                  error = json.loads(e.read(16384)).get("error", {})
+                  code = error.get("code", "")
+                  kind = error.get("type", "")
+              except Exception:
+                  code, kind = "", ""
+              known = {"model_permission_blocked_org", "model_permission_blocked_project", "permissions_error", "invalid_api_key", "rate_limit_exceeded", "invalid_request_error", "model_not_found", "model_decommissioned"}
+              diagnostic = ", ".join(v for v in (code, kind) if isinstance(v,str) and v in known)
+              sys.exit("Groq HTTP error: " + str(e.code) + "; diagnostic: " + (diagnostic or "unknown") + " (no retry, no fallback)")
           except Exception:
               sys.exit("Groq connection failed (details suppressed)")
           try:
