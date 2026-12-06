@@ -1,0 +1,43 @@
+name: AI Corps one-command news and Shorts trial
+on:
+  push:
+    branches: ['test/corps-e2e-20261206']
+    paths: ['.github/workflows/corps-one-command-trial.yml']
+permissions:
+  contents: read
+jobs:
+  trial:
+    if: github.run_attempt == 1 && !github.event.created
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Stage reviewed candidate against current main registry
+        run: |
+          git fetch origin main
+          git show origin/main:content.js > content.js
+          git show origin/main:template.html > template.html
+          python3 scripts/daily_content.py --source production/corps-trial/source.json --editor production/corps-trial/editor.json --out corps-candidate
+      - name: Install rendering dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-nanum
+          python3 -m pip install --disable-pip-version-check 'supertonic==1.2.2' 'Pillow==11.3.0' 'huggingface_hub==0.34.4'
+      - name: Fetch pinned TTS model
+        run: |
+          python3 - <<'PY'
+          from huggingface_hub import snapshot_download
+          snapshot_download(repo_id="supertone-oss-archive/supertonic-3",revision="aafc6e32416a594460b32413efc49d7fe4ce6d46",local_dir="tts-model")
+          PY
+      - name: Render and validate one candidate
+        run: |
+          python3 scripts/render_daily_shorts.py corps-candidate --model-dir tts-model
+          python3 scripts/daily_media_qa.py corps-candidate
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: corps-one-command-candidate
+          path: corps-candidate/
+          retention-days: 7

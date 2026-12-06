@@ -1,0 +1,18 @@
+{
+  "url": "https://openai.com/index/how-we-measure-alignment",
+  "publisher": "OpenAI 공식 발표",
+  "date": "2026-12-03",
+  "title": "인공지능은 지시를 제대로 따르는지 어떻게 시험할까?",
+  "summary": "measuring known risks through static evals / understanding behavior in production environments / using AI agents to adversarially elicit misalignment",
+  "facts": [
+    "오픈AI는 정적 평가로 이미 알려진 위험을 시험합니다.",
+    "실제 운영 환경에서 인공지능의 행동을 관찰합니다.",
+    "다른 인공지능 에이전트를 활용해 잘못된 행동을 유도하는 시험도 진행합니다."
+  ],
+  "evidence": [
+    "measuring known risks through static evals",
+    "understanding behavior in production environments",
+    "using AI agents to adversarially elicit misalignment"
+  ],
+  "fixture": false
+}
