@@ -17,7 +17,14 @@
       ],
       "scope": "groq-org",
       "token_basis": "total_conservative",
-      "status": "listed_unverified_generation"
+      "status": "smoke_passed",
+      "smoke": {
+        "run_id": 47622336524,
+        "status": "ok",
+        "input": 90,
+        "output": 32,
+        "seconds": 0.867
+      }
     },
     {
       "provider": "groq",
@@ -33,7 +40,14 @@
       ],
       "scope": "groq-org",
       "token_basis": "total_conservative",
-      "status": "listed_unverified_generation"
+      "status": "smoke_passed",
+      "smoke": {
+        "run_id": 47622336524,
+        "status": "ok",
+        "input": 90,
+        "output": 18,
+        "seconds": 0.356
+      }
     },
     {
       "provider": "groq",
@@ -49,7 +63,14 @@
       ],
       "scope": "groq-org",
       "token_basis": "total_conservative",
-      "status": "listed_unverified_generation"
+      "status": "smoke_passed",
+      "smoke": {
+        "run_id": 47622336524,
+        "status": "ok",
+        "input": 32,
+        "output": 3,
+        "seconds": 0.1
+      }
     },
     {
       "provider": "gemini",
@@ -64,8 +85,14 @@
       ],
       "scope": "gemini-project",
       "token_basis": "input",
-      "status": "listed_unverified_generation",
-      "api_method": "generateContent"
+      "status": "generation_uncertain",
+      "api_method": "generateContent",
+      "smoke": {
+        "run_id": 47622336524,
+        "status": "uncertain",
+        "seconds": 35.018,
+        "usage": "unknown; reservation 194 input and 512 output not measured"
+      }
     },
     {
       "provider": "gemini",
