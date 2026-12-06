@@ -1,0 +1,41 @@
+name: Daily AI LAB source preparation
+on:
+  schedule:
+    - cron: '17 0 * * *'
+  workflow_dispatch:
+  push:
+    branches: ['main']
+    paths: ['.github/workflows/daily-source-preparation.yml']
+permissions:
+  contents: read
+concurrency:
+  group: daily-ai-lab-source-preparation
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test RSS filtering and deduplication
+        run: python3 -m unittest discover -s scripts -p 'test_news_pipeline.py' -v
+      - name: Select one official unpublished news candidate
+        run: python3 scripts/news_pipeline.py collect
+      - name: Mark candidate as pending source verification
+        run: |
+          python3 - <<'PY'
+          import datetime as dt,json
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+          p=Path("draft-output")
+          s=json.loads((p/"source.json").read_text())
+          (p/"status.json").write_text(json.dumps({"date_kst":dt.datetime.now(ZoneInfo("Asia/Seoul")).date().isoformat(),"content_id":s["id"],"state":"SOURCE_REVIEW_REQUIRED","api_calls":0,"article_published":False,"youtube_uploaded":False},ensure_ascii=False,indent=2))
+          PY
+      - name: Save pending candidate only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: daily-source-candidate
+          path: draft-output/
+          retention-days: 7
