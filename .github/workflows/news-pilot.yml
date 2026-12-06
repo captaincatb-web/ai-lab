@@ -1,9 +1,6 @@
 name: AI LAB news draft pilot
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/news-pilot.yml']
 permissions:
   contents: read
 concurrency:
