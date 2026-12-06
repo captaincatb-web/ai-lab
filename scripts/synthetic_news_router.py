@@ -1,0 +1,174 @@
+"""Fixed synthetic fixture. No live RSS, private data, publication, or upload."""
+import argparse
+import datetime as dt
+import json
+import os
+import threading
+import time
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from news_pipeline import parse_feed, select, validate
+
+FACTS=("시범 서비스는 도서관 세 곳에서 운영됩니다.",
+       "운영 기간은 이 주일입니다.",
+       "참여하는 시민에게 이용료를 받지 않습니다.")
+SOURCE_TITLE="가상 다온시 도서관 안내 검색 시범 운영"
+URL="https://openai.com/synthetic-router-fixture-not-a-real-article/"
+RSS=f"""<rss><channel><item><title>{SOURCE_TITLE}</title><link>{URL}</link><pubDate>Sun, 06 Dec 2026 04:00:00 GMT</pubDate><description>{' '.join(FACTS)}</description></item></channel></rss>""".encode()
+FIXED_NOW=dt.datetime(2026,12,6,7,tzinfo=dt.timezone.utc)
+SOURCE=select(parse_feed(RSS,"Synthetic fixture only",FIXED_NOW),set())
+NEWS_PROMPT="""다음은 실제 뉴스가 아닌 가상 시험 자료다. 외부 검색 없이 한국어 JSON 객체 하나만 작성하라.
+출력 형식: title, summary, facts(문장 세 개), practical, caution, shorts(hook, scenes: 정확히 세 개의 caption/voice/visual 객체, cta).
+facts에는 아래 사실 세 문장을 그대로 복사하고, title 또는 summary에 '가상'을 포함하라.
+모든 문구는 한국어로, 자막·visual·hook·cta에는 한글 다섯 글자 이상, 나머지 문장에는 한글 여덟 글자 이상 쓴다.
+새 날짜·숫자·사실, URL, HTML, 코드 블록 금지. 제안은 가정으로 표시한다.
+""" + SOURCE["title"] + "\n" + "\n".join(FACTS)
+
+def check_news(answer):
+    try:
+        d=validate(json.loads(answer))
+        if {f.strip() for f in d["facts"]}!=set(FACTS):
+            return False
+        if "가상" not in d["title"]+" "+d["summary"]:
+            return False
+        if any(ch.isdigit() for ch in json.dumps(d,ensure_ascii=False)):
+            return False
+        return True
+    except (ValueError,TypeError,KeyError):
+        return False
+
+def mock_draft():
+    line="가상 도서관 안내를 살펴봅니다"
+    return json.dumps(dict(title=SOURCE_TITLE,summary=line,facts=list(FACTS),practical=line,caution=line,
+        shorts=dict(hook=line,cta=line,scenes=[dict(caption=line,voice=line,visual=line)]*3)),ensure_ascii=False)
+
+ELIGIBLE={"gemini-3.5-flash-lite","openai/gpt-oss-120b"}
+
+class SyntheticTests(unittest.TestCase):
+    def setUp(self):
+        from llm_router import db
+        self.tmp=TemporaryDirectory()
+        self.path=Path(self.tmp.name)/"shared-test.sqlite"
+        self.conn=db(self.path)
+        self.now=FIXED_NOW.timestamp()
+
+    def tearDown(self):
+        self.conn.close()
+        self.tmp.cleanup()
+
+    def good(self,*_):
+        return mock_draft(),80,80,{}
+
+    def test_feed_draft_source_and_validator(self):
+        self.assertEqual(SOURCE["title"],SOURCE_TITLE)
+        self.assertIsNone(select([SOURCE],{SOURCE["url"]}))
+        self.assertTrue(check_news(mock_draft()))
+        self.assertFalse(check_news(mock_draft().replace(FACTS[0],"시범 서비스는 다른 곳에서 운영됩니다.")))
+        self.assertFalse(check_news(mock_draft().replace("가상","실제")))
+
+    def test_routing_for_two_task_types_matrix(self):
+        from llm_router import route
+        for kind,expect in (("general","gemini-3.5-flash-lite"),("analysis","openai/gpt-oss-120b")):
+            self.assertEqual(route(self.conn,kind,kind,ELIGIBLE,self.good,self.now,prompt=NEWS_PROMPT),
+                             {"model":expect,"status":"ok"})
+
+    def test_429_503_unknown_quality_fail_and_no_replay(self):
+        from llm_router import route
+        for n,expected in enumerate(("http_429","http_503","uncertain","quality_fail")):
+            now=self.now+180*n
+            task=f"failure-{n}"
+            calls=[]
+            def fault(*_):
+                calls.append(True)
+                if n<2:
+                    cls=type("ProviderError",(Exception,),{"status_code":429 if n==0 else 503})
+                    raise cls()
+                if n==2: raise TimeoutError()
+                return "bad response",12,1,{}
+            out=route(self.conn,"general",task,ELIGIBLE,fault,now,prompt=NEWS_PROMPT)
+            self.assertEqual(out["status"],expected)
+            self.assertEqual(route(self.conn,"general",task,ELIGIBLE,fault,now,prompt=NEWS_PROMPT)["status"],"waiting")
+            self.assertEqual(len(calls),1)
+            if n<2:
+                self.assertEqual(route(self.conn,"general",task+"-new",ELIGIBLE,fault,now,prompt=NEWS_PROMPT)["status"],"waiting")
+
+    def test_free_limit_80_percent(self):
+        from llm_router import MODELS, reserve, route
+        m=MODELS["gemini-3.5-flash-lite"]
+        for i in range(int(m["rpm"]*.8)):
+            self.assertTrue(reserve(self.conn,m,f"limit-{i}",1,1,self.now))
+        def forbidden(*_): self.fail("Network admission above 80 percent")
+        self.assertEqual(route(self.conn,"general","over-limit",ELIGIBLE,forbidden,self.now,prompt=NEWS_PROMPT),{"status":"waiting"})
+
+    def test_competing_writers_and_restart(self):
+        from llm_router import db,route
+        barrier=threading.Barrier(2)
+        start=threading.Event()
+        other_done=threading.Event()
+        calls=[]
+        def hold(*_):
+            calls.append(True)
+            if not other_done.wait(5): raise TimeoutError()
+            return self.good()
+        def run(kind):
+            c=db(self.path)
+            try:
+                barrier.wait(5)
+                result=route(c,kind,"same-news",ELIGIBLE,hold,self.now,prompt=NEWS_PROMPT)
+                if result["status"]=="waiting": other_done.set()
+                return result["status"]
+            finally: c.close()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            jobs=[pool.submit(run,t) for t in ("general","analysis")]
+            self.assertEqual(sorted(p.result(8) for p in jobs),["ok","waiting"])
+        self.assertEqual(len(calls),1)
+        fresh=db(self.path)
+        try:
+            r=route(fresh,"general","same-news",ELIGIBLE,self.good,self.now,prompt=NEWS_PROMPT)
+            self.assertEqual(r,{"status":"waiting"})
+            self.assertEqual(fresh.execute("SELECT COUNT(*),sum(inp),sum(out) FROM calls").fetchone(),(1,80,80))
+        finally: fresh.close()
+
+def live(kind,path):
+    from llm_router import db,route
+    if os.environ.get("GITHUB_RUN_ATTEMPT")!="1":
+        raise SystemExit("Blocked outside first CI attempt")
+    if not os.environ.get("GEMINI_API_KEY") or not os.environ.get("GROQ_API_KEY"):
+        raise SystemExit("Missing verified test secret")
+    task=f"AI-CORPS-24-synthetic-news-20261206-{kind}"
+    expected=("gemini-3.5-flash-lite" if kind=="general" else "openai/gpt-oss-120b")
+    c=db(path)
+    r=route(c,kind,task,ELIGIBLE,prompt=NEWS_PROMPT,max_out=900)
+    rows=c.execute("SELECT model,status,inp,out,elapsed,headers FROM calls WHERE task=?",(task,)).fetchall()
+    c.close()
+    if len(rows)!=1: raise SystemExit("Expected one ledger row")
+    model,status,inp,out,elapsed,meta=rows[0]
+    headers=json.loads(meta)
+    actual=status in {"ok","quality_fail"}
+    print("SYNTH_NEWS "+json.dumps(dict(task=task,task_type=kind,model=model,status=status,
+         http=headers.get("http_status"),input=inp if actual else None,output=out if actual else None,
+         seconds=elapsed,validation="schema+synthetic label+3 source facts+no numbers/links" if status=="ok" else "not passed",
+         ledger_rows=1,publication=False)))
+    return 0 if r=={"model":expected,"status":"ok"} else 1
+
+def replay(path):
+    from llm_router import db,route
+    c=db(path)
+    def forbidden(*_): raise AssertionError("Replay reached transport")
+    for kind in ("general","analysis"):
+        task=f"AI-CORPS-24-synthetic-news-20261206-{kind}"
+        assert route(c,kind,task,ELIGIBLE,forbidden,prompt=NEWS_PROMPT)=={"status":"waiting"}
+    assert c.execute("SELECT COUNT(*) FROM calls").fetchone()==(2,)
+    print("NEWS_LEDGER_REPLAY blocked=2 rows=2 separate_process=true")
+    c.close()
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("mode",choices=["general","analysis","replay"])
+    p.add_argument("ledger")
+    a=p.parse_args()
+    if a.mode=="replay": replay(a.ledger)
+    else: raise SystemExit(live(a.mode,a.ledger))
