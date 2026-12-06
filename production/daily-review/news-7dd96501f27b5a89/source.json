@@ -1,0 +1,18 @@
+{
+  "url": "https://openai.com/index/expanding-ai-access-california-government",
+  "publisher": "OpenAI 공식 발표",
+  "date": "2026-12-04T16:00:00+00:00",
+  "title": "캘리포니아 공공부문 AI 이용 확대 협약",
+  "summary": "new partnership with the State of California / no monthly platform fee per user / 50% discount on usage",
+  "facts": [
+    "오픈AI와 캘리포니아주는 공공부문 AI 이용 확대를 위한 협약을 발표했습니다.",
+    "적격 주·지방정부 기관은 사용자당 월 플랫폼 요금을 내지 않습니다.",
+    "적격 기관에는 AI 사용료 50% 할인이 제공됩니다."
+  ],
+  "evidence": [
+    "new partnership with the State of California",
+    "no monthly platform fee per user",
+    "50% discount on usage"
+  ],
+  "fixture": false
+}
