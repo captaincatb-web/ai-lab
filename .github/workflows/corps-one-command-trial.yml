@@ -1,4 +1,4 @@
-name: AI Corps one-command news and Shorts trial
+name: AI Corps candidate audio diagnosis and bounded repair
 on:
   push:
     branches: ['test/corps-e2e-20261206']
@@ -35,9 +35,19 @@ jobs:
       - name: Render and validate one candidate
         run: |
           python3 scripts/render_daily_shorts.py corps-candidate --model-dir tts-model
+          python3 scripts/repair_candidate_audio.py corps-candidate
           python3 scripts/daily_media_qa.py corps-candidate
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: corps-one-command-candidate
           path: corps-candidate/
+          retention-days: 7
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: corps-audio-diagnostics
+          path: |
+            corps-candidate/audio-correction.json
+            corps-candidate/audio-qa-diagnostic.json
+          if-no-files-found: ignore
           retention-days: 7
