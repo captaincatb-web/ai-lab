@@ -1,0 +1,71 @@
+name: Groq smoke test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/groq-smoke.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ai-lab-groq-smoke
+  cancel-in-progress: false
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Test one API call and create review-only draft
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.error, sys, html
+          key = os.environ.get("GROQ_API_KEY", "")
+          if not key:
+              sys.exit("Missing GROQ_API_KEY repository secret")
+          payload = {
+              "model": "openai/gpt-oss-120b",
+              "messages": [
+                  {"role": "system", "content": "Return only a JSON object with title, summary, steps (array of exactly three strings), and caution, all in Korean. Use only the provided facts. This is a review-only draft, not publication."},
+                  {"role": "user", "content": "공개 GitHub Pages 정적 사이트는 브라우저에서 HTML/CSS/JS를 실행한다. API 키를 공개 HTML/JS에 저장하면 방문자가 볼 수 있다. 서버 또는 GitHub Actions Secrets에서 API 키를 관리하고 브라우저에 전달하지 않는다. 이 세 가지 사실만 활용해 초보자용 짧은 안내 초안을 작성하라."}
+              ],
+              "response_format": {"type":"json_object"},
+              "reasoning_effort": "low",
+              "max_completion_tokens": 700,
+              "temperature": 0.2
+          }
+          request = urllib.request.Request(
+              "https://api.groq.com/openai/v1/chat/completions",
+              data=json.dumps(payload).encode(),
+              headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+              method="POST")
+          try:
+              with urllib.request.urlopen(request, timeout=45) as response:
+                  result = json.load(response)
+                  status = response.status
+          except urllib.error.HTTPError as e:
+              sys.exit("Groq HTTP error: " + str(e.code) + " (no retry, no fallback)")
+          except Exception:
+              sys.exit("Groq connection failed (details suppressed)")
+          try:
+              choice = result["choices"][0]
+              if choice["finish_reason"] != "stop":
+                  raise ValueError()
+              draft = json.loads(choice["message"]["content"])
+              assert set(draft) == {"title", "summary", "steps", "caution"}
+              assert all(isinstance(draft[k], str) and 0 < len(draft[k]) <= 600 for k in ("title", "summary", "caution"))
+              assert isinstance(draft["steps"], list) and len(draft["steps"]) == 3
+              assert all(isinstance(x, str) and 0 < len(x) <= 600 for x in draft["steps"])
+              usage = {k:int(result.get("usage",{}).get(k,0)) for k in ("prompt_tokens","completion_tokens","total_tokens")}
+          except Exception:
+              sys.exit("API responded, but draft did not pass schema validation")
+          safe = html.escape(json.dumps(draft, ensure_ascii=False, indent=2).replace(key,"[REDACTED]"))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("## Groq API smoke test — PASS\n\n")
+              f.write("HTTP: " + str(status) + "\n\nModel: openai/gpt-oss-120b\n\n")
+              f.write("Usage: " + json.dumps(usage) + "\n\n")
+              f.write("One call only. No retry, no paid fallback. Account billing tier not independently verified.\n\n")
+              f.write("### Review-only draft (not published)\n\n<pre>" + safe + "</pre>\n")
+          print("PASS: Groq returned HTTP " + str(status) + "; draft schema validated; tokens " + str(usage["total_tokens"]))
+          PY
