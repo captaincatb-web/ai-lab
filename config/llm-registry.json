@@ -1,6 +1,6 @@
 {
   "as_of": "2026-12-06",
-  "limits_source": "user supplied console limits; candidate API IDs require live validation",
+  "limits_source": "user supplied console limits; model catalog verified by live listing, generation and billing unverified; Gemini 3 Flash preview quota mapping requires confirmation",
   "threshold": 0.8,
   "models": [
     {
@@ -17,7 +17,7 @@
       ],
       "scope": "groq-org",
       "token_basis": "total_conservative",
-      "status": "candidate"
+      "status": "listed_unverified_generation"
     },
     {
       "provider": "groq",
@@ -33,7 +33,7 @@
       ],
       "scope": "groq-org",
       "token_basis": "total_conservative",
-      "status": "candidate"
+      "status": "listed_unverified_generation"
     },
     {
       "provider": "groq",
@@ -49,7 +49,7 @@
       ],
       "scope": "groq-org",
       "token_basis": "total_conservative",
-      "status": "candidate"
+      "status": "listed_unverified_generation"
     },
     {
       "provider": "gemini",
@@ -64,7 +64,8 @@
       ],
       "scope": "gemini-project",
       "token_basis": "input",
-      "status": "candidate"
+      "status": "listed_unverified_generation",
+      "api_method": "generateContent"
     },
     {
       "provider": "gemini",
@@ -79,7 +80,8 @@
       ],
       "scope": "gemini-project",
       "token_basis": "input",
-      "status": "candidate"
+      "status": "listed_unverified_generation",
+      "api_method": "generateContent"
     },
     {
       "provider": "gemini",
@@ -94,7 +96,8 @@
       ],
       "scope": "gemini-project",
       "token_basis": "input",
-      "status": "candidate"
+      "status": "listed_unverified_generation",
+      "api_method": "generateContent"
     },
     {
       "provider": "gemini",
@@ -110,7 +113,8 @@
       ],
       "scope": "gemini-project",
       "token_basis": "input",
-      "status": "candidate"
+      "status": "listed_unverified_generation",
+      "api_method": "generateContent"
     },
     {
       "provider": "gemini",
@@ -126,11 +130,12 @@
       ],
       "scope": "gemini-project",
       "token_basis": "input",
-      "status": "candidate"
+      "status": "listed_unverified_generation",
+      "api_method": "generateContent"
     },
     {
       "provider": "gemini",
-      "id": "gemini-3-flash",
+      "id": "gemini-3-flash-preview",
       "kind": "chat",
       "rpm": 5,
       "rpd": 20,
@@ -141,7 +146,9 @@
       ],
       "scope": "gemini-project",
       "token_basis": "input",
-      "status": "candidate"
+      "status": "listed_unverified_generation",
+      "quota_mapping": "unverified",
+      "api_method": "generateContent"
     },
     {
       "provider": "gemini",
@@ -156,7 +163,8 @@
       ],
       "scope": "gemini-project",
       "token_basis": "input",
-      "status": "candidate"
+      "status": "listed_unverified_generation",
+      "api_method": "generateContent"
     },
     {
       "provider": "gemini",
@@ -171,7 +179,8 @@
       ],
       "scope": "gemini-project",
       "token_basis": "input",
-      "status": "candidate"
+      "status": "listed_unverified_generation",
+      "api_method": "generateContent"
     },
     {
       "provider": "gemini",
@@ -186,7 +195,8 @@
       ],
       "scope": "gemini-project",
       "token_basis": "input",
-      "status": "candidate"
+      "status": "listed_unverified_generation",
+      "api_method": "generateContent"
     },
     {
       "provider": "gemini",
@@ -201,7 +211,8 @@
       ],
       "scope": "gemini-project",
       "token_basis": "input",
-      "status": "candidate"
+      "status": "listed_unverified_generation",
+      "api_method": "createDecision"
     },
     {
       "provider": "gemini",
@@ -216,7 +227,9 @@
       ],
       "scope": "gemini-project",
       "token_basis": "input",
-      "status": "candidate"
+      "status": "listed_unverified_generation",
+      "api_method": "embedContent"
     }
-  ]
+  ],
+  "inventory_run": 47621790108
 }
