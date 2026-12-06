@@ -1,0 +1,73 @@
+name: Dots shared usage ledger pilot
+on:
+  push:
+    branches: ['test/dots-shared-usage-ledger-20261206']
+    paths: ['.github/workflows/dots-shared-usage-ledger-20261206.yml']
+permissions:
+  contents: read
+concurrency:
+  group: dots-shared-usage-ledger-20261206
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.run_attempt == 1 && !github.event.created
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build isolated pilot worker
+        run: |
+          docker build --tag usage-pilot - <<'DOCKER'
+          FROM python:3.12-slim-bookworm
+          RUN pip install --disable-pip-version-check 'psycopg[binary]==3.2.13'
+          ENV PYTHONDONTWRITEBYTECODE=1
+          ENTRYPOINT ["python","/pilot.py"]
+          DOCKER
+          docker pull postgres:17-bookworm
+      - name: Independent workers, database restart, failure closed
+        shell: bash
+        run: |
+          set -euo pipefail
+          net=dots-pilot-internal
+          docker network create --internal "$net"
+          docker volume create dots-pilot-db
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          export AI_LAB_PILOT_DSN="postgresql://postgres:${POSTGRES_PASSWORD}@ledger:5432/postgres"
+          dbready() {
+            for i in {1..50}; do
+              if docker exec ledger pg_isready -h 127.0.0.1 >/dev/null; then return 0; fi
+              sleep .3
+            done
+            return 1
+          }
+          docker run -d --name ledger --network "$net" -e POSTGRES_PASSWORD -v dots-pilot-db:/var/lib/postgresql/data postgres:17-bookworm
+          dbready
+          worker() {
+            docker run --rm --read-only --network "$net" -e AI_LAB_PILOT_DSN -v "$PWD/scripts/pilot_postgres_usage_ledger.py:/pilot.py:ro" usage-pilot "$@"
+          }
+          worker setup
+          worker worker --name a > "$RUNNER_TEMP/pilot-a.json" & a=$!
+          worker worker --name b > "$RUNNER_TEMP/pilot-b.json" & b=$!
+          wait "$a"
+          wait "$b"
+          python3 - "$RUNNER_TEMP" <<'PY'
+          import json, pathlib, sys
+          root=pathlib.Path(sys.argv[1])
+          rows=[json.loads((root / f"pilot-{n}.json").read_text()) for n in ("a","b")]
+          assert sorted(r["duplicate"] for r in rows)==["duplicate","reserved"]
+          assert sum(r["admitted"] for r in rows)==4
+          print("LEDGER_WORKERS "+json.dumps(rows))
+          PY
+          docker stop -t 2 ledger >/dev/null
+          worker unavailable
+          docker start ledger >/dev/null
+          dbready
+          worker verify
+      - name: Clean isolated test resources
+        if: always()
+        run: |
+          docker rm -f ledger || true
+          docker volume rm dots-pilot-db || true
+          docker network rm dots-pilot-internal || true
