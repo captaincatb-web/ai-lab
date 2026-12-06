@@ -49,8 +49,45 @@ NEWS_PROMPT_C=NEWS_PROMPT.split(SOURCE["title"],1)[0]+SOURCE_C["title"]+"\n"+"\n
     "shorts.hook은 '가상 체험 소식 알아보기', shorts.cta는 '가상 안내를 다시 확인하세요'로 쓴다.\n"
     +json.dumps(SCENE_EXAMPLE,ensure_ascii=False))
 
+
+FACTS_D=("시범 프로그램은 작은 전시관 두 곳에서 운영됩니다.",
+         "예약을 받는 기간은 한 달입니다.",
+         "관람객에게 별도의 참가비를 받지 않습니다.")
+RSS_D=f"""<rss><channel><item><title>가상 해봄시 작은 전시관 예약 안내 시범 운영</title><link>https://openai.com/synthetic-router-fixture-d-not-a-real-article/</link><pubDate>Sun, 06 Dec 2026 04:20:00 GMT</pubDate><description>{' '.join(FACTS_D)}</description></item></channel></rss>""".encode()
+SOURCE_D=select(parse_feed(RSS_D,"Synthetic fixture only",FIXED_NOW),set())
+EDITOR_FIELDS_D={"summary","practical","caution","hook","cta"}
+NEWS_PROMPT_D="""아래 가상 소식에 필요한 편집 문구만 한국어로 작성한다.
+출력은 summary, practical, caution, hook, cta 이 다섯 키가 있는 JSON 객체 하나다. 각 값은 한국어 문장 하나다.
+summary는 가상 전시관 예약 안내 소식이라는 취지를 설명한다. practical은 가상 안내 확인 행동을 제안하고, caution은 실제 소식이 아님을 명확히 한다. hook은 첫 화면 소개, cta는 가상 안내 확인 문구다.
+모든 필드에 한글 여덟 글자 이상을 쓴다. 제공된 자료 이외의 새로운 사실, 아라비아 숫자, 날짜, URL, HTML, 마크다운을 쓰지 않는다.
+사실 목록과 장면은 시스템이 출처를 바탕으로 별도 생성한다. 편집 결과에 facts나 scenes를 포함하지 않는다.
+가상 자료:
+"""+SOURCE_D["title"]+"\n"+"\n".join(FACTS_D)
+
+def assemble_d(answer):
+    """Source-owned fields cannot be supplied or overwritten by model output."""
+    try:
+        draft=json.loads(answer)
+    except (ValueError,TypeError):
+        return None,"invalid_json"
+    if not isinstance(draft,dict) or set(draft)!=EDITOR_FIELDS_D:
+        return None,"editor_fields"
+    if any(not isinstance(x,str) or not x.strip() for x in draft.values()):
+        return None,"editor_field_type"
+    visuals=("지도에서 전시관 위치를 표시","달력에서 예약 기간을 강조","안내 화면에 무료 참가 문구 표시")
+    labels=("가상 전시 장소 안내","가상 예약 기간 안내","가상 참가비 안내")
+    scenes=[dict(caption=caption,voice=fact,visual=visual)
+            for caption,fact,visual in zip(labels,FACTS_D,visuals)]
+    assembled=dict(title=SOURCE_D["title"],summary=draft["summary"],facts=list(FACTS_D),
+                   practical=draft["practical"],caution=draft["caution"],
+                   shorts=dict(hook=draft["hook"],cta=draft["cta"],scenes=scenes))
+    return json.dumps(assembled,ensure_ascii=False),"ok"
+
 def check_news_reason(answer,prompt=NEWS_PROMPT):
-    expected={NEWS_PROMPT:FACTS,NEWS_PROMPT_B:FACTS_B,NEWS_PROMPT_C:FACTS_C}[prompt]
+    if prompt==NEWS_PROMPT_D:
+        answer,reason=assemble_d(answer)
+        if reason!="ok": return reason
+    expected={NEWS_PROMPT:FACTS,NEWS_PROMPT_B:FACTS_B,NEWS_PROMPT_C:FACTS_C,NEWS_PROMPT_D:FACTS_D}[prompt]
     try: d=json.loads(answer)
     except (ValueError,TypeError): return "invalid_json"
     try: d=validate(d)
@@ -164,7 +201,7 @@ def new_groq_case(path,fixture):
     if os.environ.get("GITHUB_RUN_ATTEMPT")!="1" or not os.environ.get("GROQ_API_KEY"):
         raise SystemExit("Blocked outside approved first test or no key")
     task="AI-CORPS-24-synthetic-news-20261206-groq-fixture-"+fixture.upper()
-    prompt={"b":NEWS_PROMPT_B,"c":NEWS_PROMPT_C}[fixture]
+    prompt={"b":NEWS_PROMPT_B,"c":NEWS_PROMPT_C,"d":NEWS_PROMPT_D}[fixture]
     c=db(path)
     r=route(c,"analysis",task,ELIGIBLE,prompt=prompt,max_out=1450)
     rows=c.execute("SELECT model,status,inp,out,elapsed,headers FROM calls WHERE task=?",(task,)).fetchall()
@@ -212,9 +249,9 @@ def replay(path):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
-    p.add_argument("mode",choices=["general","analysis","replay","groq-b","groq-c"])
+    p.add_argument("mode",choices=["general","analysis","replay","groq-b","groq-c","groq-d"])
     p.add_argument("ledger")
     a=p.parse_args()
     if a.mode=="replay": replay(a.ledger)
-    elif a.mode in {"groq-b","groq-c"}: raise SystemExit(new_groq_case(a.ledger,a.mode[-1]))
+    elif a.mode in {"groq-b","groq-c","groq-d"}: raise SystemExit(new_groq_case(a.ledger,a.mode[-1]))
     else: raise SystemExit(live(a.mode,a.ledger))
