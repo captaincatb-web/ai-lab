@@ -2,7 +2,7 @@ name: Daily AI LAB offline integration
 on:
   push:
     branches: ['test/daily-news-shorts-20261206']
-    paths: ['scripts/daily_*.py', 'scripts/test_daily_content.py', '.github/workflows/daily-news-offline.yml']
+    paths: ['scripts/daily_*.py', 'scripts/test_daily*.py', '.github/workflows/daily-news-offline.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,7 +15,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Offline tests (no API secrets)
-        run: python3 -m unittest discover -s scripts -p 'test_daily_content.py' -v
+        run: python3 -m unittest discover -s scripts -p 'test_daily*.py' -v
       - name: Stage website, storyboard and private metadata using synthetic fixture
         run: python3 scripts/daily_content.py --fixture --out daily-fixture
       - name: Save fixture (never publish)

@@ -1,0 +1,72 @@
+"""Daily private uploader, independent of the old fixed-artifact pilot.
+No public publishing. Durable create-only GitHub receipt precedes one API attempt.
+A failed/uncertain reservation or upload must never be retried automatically.
+"""
+import argparse,base64,json,os,re,subprocess
+from pathlib import Path
+from daily_upload_preflight import preflight
+from youtube_pilot import load_metadata,payload
+from youtube_cloud import authenticate,CHANNEL
+
+REPO="captaincatb-web/ai-lab"
+
+class ReceiptStore:
+    def __init__(self,repo=REPO):
+        if repo!=REPO:raise ValueError("repository mismatch")
+        self.repo=repo
+    def _put(self,cid,record,sha=None):
+        if not re.fullmatch(r"news-[a-f0-9]{16}",cid):raise ValueError("invalid ID")
+        encoded=base64.b64encode(json.dumps(record,ensure_ascii=False).encode()).decode()
+        cmd=["gh","api","--method","PUT",f"repos/{self.repo}/contents/production/receipts/{cid}.json",
+             "-f","message=Daily private upload receipt: "+record["status"],"-f","branch=main","-f","content="+encoded]
+        if sha:cmd+=["-f","sha="+sha]
+        result=subprocess.run(cmd,check=True,capture_output=True,text=True)
+        blob=json.loads(result.stdout)["content"]["sha"]
+        if not re.fullmatch(r"[a-f0-9]{40}",blob):raise ValueError("receipt SHA")
+        return blob
+    def reserve(self,cid,record):
+        # No prior blob SHA: GitHub must reject if the receipt already exists.
+        return self._put(cid,record)
+    def finish(self,cid,record,sha):
+        return self._put(cid,record,sha)
+def send_once(info,metadata,media,reserve,send,finish,run_id):
+    if info.get("privacy")!="private" or metadata.get("privacyStatus")!="private":raise ValueError("private only")
+    cid=info["id"]
+    if cid!=metadata["content_id"]:raise ValueError("content ID mismatch")
+    record={"status":"ATTEMPT_RESERVED","content_id":cid,"run_id":run_id,"video_sha256":info["video_sha256"]}
+    receipt=reserve(cid,record)
+    if not receipt:raise ValueError("reservation not established")
+    response=send(metadata,media)
+    vid=response.get("id","")
+    if not isinstance(vid,str) or not re.fullmatch(r"[A-Za-z0-9_-]{11}",vid) or response.get("status",{}).get("privacyStatus")!="private":
+        raise ValueError("uncertain result; inspect Studio")
+    # Do not expose video ID in public repository. The reserved receipt blocks replay
+    # even if the completion write fails.
+    record=dict(record,status="UPLOAD_RETURNED",privacy="private")
+    finish(cid,record,receipt)
+    return record
+def live(package,approval_path):
+    if os.getenv("GITHUB_REF")!="refs/heads/main" or os.getenv("GITHUB_RUN_ATTEMPT")!="1" or os.getenv("AI_LAB_PRIVATE_UPLOAD_ENABLED")!="true" or os.getenv("GITHUB_REPOSITORY")!=REPO:
+        raise ValueError("private daily upload not enabled")
+    info=preflight(package,approval_path,CHANNEL)
+    meta=load_metadata(package/"youtube.json")
+    video=package/(info["id"]+".mp4")
+    from googleapiclient.http import MediaFileUpload
+    api=authenticate()
+    store=ReceiptStore()
+    def send(m,p):
+        # Re-check exact bytes after authentication and reservation.
+        from youtube_pilot import sha256
+        if sha256(p)!=info["video_sha256"]:raise ValueError("video changed")
+        return api.videos().insert(part="snippet,status",body=payload(m),notifySubscribers=False,
+            media_body=MediaFileUpload(str(p),mimetype="video/mp4",resumable=False)).execute(num_retries=0)
+    return send_once(info,meta,video,store.reserve,send,store.finish,os.environ["GITHUB_RUN_ID"])
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("package",type=Path);p.add_argument("approval",type=Path)
+    p.add_argument("--upload-private",action="store_true");a=p.parse_args()
+    try:
+        if a.upload_private: print(json.dumps(live(a.package,a.approval)))
+        else: print(json.dumps(preflight(a.package,a.approval,CHANNEL)))
+    except Exception as e:
+        print("DAILY_PRIVATE_STOP "+type(e).__name__+"; if reserved, inspect Studio before any intervention")
+        raise SystemExit(1)
