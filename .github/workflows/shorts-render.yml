@@ -1,9 +1,6 @@
 name: AI LAB narrated shorts pilot
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/shorts-render.yml']
 permissions:
   contents: read
 concurrency:
