@@ -1,0 +1,22 @@
+name: AI LAB private API handoff contract test (metadata only)
+on:
+  push:
+    branches: ['test/private-api-handoff-20261206']
+    paths: ['.github/workflows/private-api-handoff-test.yml']
+permissions:
+  contents: read
+jobs:
+  prepare:
+    if: github.run_attempt == 1 && !github.event.created
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 scripts/private_api_handoff.py --route all --mode fixture --output api-handoff.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: api-handoff-contract
+          path: api-handoff.json
+          retention-days: 7
