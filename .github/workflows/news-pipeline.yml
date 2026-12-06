@@ -1,0 +1,29 @@
+name: AI LAB official news and shorts draft
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/news-pipeline.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ai-lab-news-draft
+  cancel-in-progress: false
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Unit tests
+        run: python3 -m unittest discover -s scripts -p 'test_news_pipeline.py'
+      - name: Collect official RSS and deduplicate
+        run: python3 scripts/news_pipeline.py collect
+      - name: Install tested Groq SDK
+        run: python3 -m pip install --disable-pip-version-check 'groq==1.7.0'
+      - name: Generate one Korean article and shorts draft
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: python3 scripts/news_pipeline.py generate
