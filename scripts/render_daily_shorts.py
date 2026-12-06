@@ -1,0 +1,113 @@
+"""YouTube safe-area animated renderer; fixture and reviewed candidate only. No publishing."""
+import argparse,json,math,re,subprocess,tempfile
+from pathlib import Path
+from PIL import Image,ImageDraw,ImageFont
+from render_shorts import probe,duration,run
+from urllib.parse import urlsplit
+
+W,H,FPS=1080,1920,30
+SAFE=(60,130,900,1220)
+FONT="/usr/share/fonts/truetype/nanum/NanumGothic"
+def fit(d,text,rect,maximum=76,minimum=32,bold=True,spacing=12):
+    x,y,r,b=rect
+    for size in range(maximum,minimum-1,-2):
+        f=ImageFont.truetype(FONT+("Bold" if bold else "")+".ttf",size)
+        lines=[]
+        for part in text.split("\n"):
+            line=""
+            for ch in part:
+                if line and d.textlength(line+ch,font=f)>r-x-4:
+                    lines.append(line.rstrip());line=ch.lstrip()
+                else:line+=ch
+            lines.append(line.rstrip())
+        msg="\n".join(lines)
+        box=d.multiline_textbbox((x,y),msg,font=f,spacing=spacing)
+        if box[0]>=x and box[2]<=r and box[3]<=b:
+            return msg,f,box
+    raise ValueError("text outside safe box")
+def put(d,text,rect,size,color,minimum=32,bold=True):
+    msg,f,box=fit(d,text,rect,size,minimum,bold)
+    d.multiline_text(rect[:2],msg,font=f,fill=color,spacing=12)
+    if not (SAFE[0]<=box[0]<=box[2]<=SAFE[2] and SAFE[1]<=box[1]<=box[3]<=SAFE[3]):
+        raise ValueError("unsafe text")
+def frame(s,i,n,t,seconds,prior,total,host,fixture=False,overlay=False):
+    im=Image.new("RGB",(W,H),"#0b1523");d=ImageDraw.Draw(im)
+    for x in range(0,W,90):d.line((x,0,x,H),fill="#101e30")
+    for y in range(0,H,90):d.line((0,y,W,y),fill="#101e30")
+    mint="#57e3c1";blue="#82b4ff";white="#f4f8ff"
+    accent=[mint,blue,mint,blue,mint][i%5]
+    put(d,"AI LAB  /  TODAY BRIEF",(64,132,890,188),40,white,32)
+    d.rounded_rectangle((64,192,896,208),8,fill="#26384e")
+    right=64+int(832*min(1,(prior+t)/total))
+    if right>64:d.rectangle((64,192,right,208),fill=mint)
+    if fixture:put(d,"가상 시험 · 발행 금지",(64,218,896,262),32,"#f9b76b",28)
+    else:put(d,f"AI NEWS  /  {i+1:02d}",(64,218,896,262),34,"#91a5bf",30)
+    p=min(1,max(0,t/.65));ease=1-(1-p)**3
+    y=300+int(36*(1-ease))
+    d.rounded_rectangle((64,y,896,840),28,fill="#14263a",outline="#2b465f",width=2)
+    d.rectangle((64,y,73,840),fill=accent)
+    put(d,s["title"],(94,y+42,870,y+240),86,white,38)
+    d.line((94,y+248,866,y+248),fill="#37506c",width=2)
+    put(d,s["subtitle"],(94,y+278,870,818),60,accent,34)
+    put(d,"SOURCE  "+host,(64,902,896,942),32,"#9fb2c8",26,False)
+    d.rounded_rectangle((64,952,896,1120),20,fill="#192c42")
+    d.rectangle((64,952,73,1120),fill=accent)
+    # Scene-level narration cue, not claimed as word-level alignment.
+    put(d,s["voice"],(86,965,878,1110),44,white,28)
+    put(d,f"BRIEF  {i+1}/{n}",(64,1152,890,1208),32,mint,28)
+    if overlay:
+        mask=Image.new("RGBA",(W,H));m=ImageDraw.Draw(mask)
+        m.rectangle((0,0,W,129),fill=(255,80,80,75))
+        m.rectangle((901,130,W,H),fill=(255,80,80,75))
+        m.rectangle((0,1221,W,H),fill=(255,80,80,75))
+        m.rectangle(SAFE,outline=(80,255,170,255),width=4)
+        im=Image.alpha_composite(im.convert("RGBA"),mask).convert("RGB")
+    return im
+def main():
+    p=argparse.ArgumentParser();p.add_argument("package",type=Path);p.add_argument("--model-dir",type=Path,required=True);p.add_argument("--voice",choices=["M1","F1"],default="M1");a=p.parse_args()
+    doc=json.loads((a.package/"storyboard.json").read_text())
+    fixture=doc["status"]=="fixture"
+    if doc["status"] not in ("fixture","candidate","reviewed_script_only") or not re.fullmatch(r"news-[a-f0-9]{16}",doc["id"]):raise ValueError("storyboard")
+    scenes=doc["scenes"]
+    if not 1<=len(scenes)<=6:raise ValueError("scene count")
+    host=urlsplit(doc["source"]).hostname
+    if host not in ("openai.com","blog.google","www.openai.com","www.blog.google"):raise ValueError("source")
+    from supertonic import TTS
+    engine=TTS(model="supertonic-3",model_dir=str(a.model_dir),auto_download=False)
+    style=engine.get_voice_style(voice_name=a.voice)
+    with tempfile.TemporaryDirectory() as td:
+        root=Path(td);times=[]
+        for i,s in enumerate(scenes):
+            if any(not isinstance(s[k],str) or not 1<=len(s[k])<=240 for k in ("title","subtitle","voice")):raise ValueError("scene")
+            voice=s["voice"].replace("AI LAB","에이아이 랩").replace("NIST","니스트").replace("AI","에이아이")
+            wav,_=engine.synthesize(text=voice,voice_style=style,lang="ko",speed=1.05)
+            path=root/f"{i}.wav";engine.save_audio(wav,str(path));dur=duration(path)
+            if not .5<=dur<=25:raise ValueError("voice duration")
+            frames=math.ceil(max(float(s["seconds"]),dur+.25)*FPS)
+            times.append((dur,frames))
+        total=sum(n for _,n in times)/FPS
+        if not 10<=total<=60:raise ValueError("video duration")
+        prior=0
+        for i,s in enumerate(scenes):
+            dur,count=times[i];seconds=count/FPS
+            frame(s,i,len(scenes),seconds*.7,seconds,prior,total,host,fixture,True).save(a.package/f"safe-overlay-{i+1}.png")
+            # Feed raw RGB directly instead of storing hundreds of frame PNGs.
+            cmd=["ffmpeg","-v","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","pipe:0","-i",str(root/f"{i}.wav"),"-af","apad,loudnorm=I=-16:TP=-1.5:LRA=11","-t",f"{seconds:.6f}","-c:v","libx264","-preset","ultrafast","-crf","23","-pix_fmt","yuv420p","-threads","2","-c:a","aac","-ar","48000","-ac","1",str(root/f"{i}.mp4")]
+            proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
+            try:
+                for f in range(count):proc.stdin.write(frame(s,i,len(scenes),f/FPS,seconds,prior,total,host,fixture).tobytes())
+                proc.stdin.close()
+                if proc.wait()!=0:raise RuntimeError("ffmpeg render failed")
+            finally:
+                if proc.poll() is None:proc.kill();proc.wait()
+            prior+=seconds
+        listing=root/"concat.txt";listing.write_text("".join(f"file '{i}.mp4'\n" for i in range(len(scenes))))
+        video=a.package/(doc["id"]+".mp4")
+        run("ffmpeg","-v","error","-y","-f","concat","-safe","0","-i",listing,"-c","copy","-movflags","+faststart",video)
+    info=probe(video);v=next(x for x in info["streams"] if x["codec_type"]=="video");audio=next(x for x in info["streams"] if x["codec_type"]=="audio")
+    actual=float(info["format"]["duration"])
+    if (v["width"],v["height"])!=(W,H) or audio["codec_name"]!="aac" or not 10<=actual<=60:raise ValueError("media invalid")
+    report={"id":doc["id"],"fixture":fixture,"audio":"supertonic-3","width":W,"height":H,"fps":FPS,"duration":actual,"safe_zone":SAFE,"profile":"youtube","sync":"scene-level only","status":"FIXTURE_NOT_FOR_PUBLISH" if fixture else "REVIEW_REQUIRED","scenes":[{"voice_seconds":round(d,3),"scene_seconds":n/FPS} for d,n in times]}
+    (a.package/"render-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
+    print("SAFE_RENDER_PASS "+json.dumps(report,ensure_ascii=False))
+if __name__=="__main__":main()
