@@ -1,0 +1,39 @@
+{
+  "id": "news-4f74d0be62886077",
+  "status": "reviewed_script_only",
+  "source": "https://openai.com/index/joint-statement-recent-advances-cryptography/",
+  "aspect_ratio": "9:16",
+  "duration_seconds": 30,
+  "scenes": [
+    {
+      "seconds": 5,
+      "title": "AI와 암호 기술",
+      "subtitle": "OpenAI·Anthropic 공동 성명",
+      "voice": "오픈AI와 앤스로픽이 암호 기술에 관한 공동 성명을 발표했습니다."
+    },
+    {
+      "seconds": 7,
+      "title": "일부 기존 암호의 취약점",
+      "subtitle": "미공개 AI 모델 시험 중 발견",
+      "voice": "미공개 모델 시험 과정에서 일부 기존 암호의 취약점을 발견했다고 밝혔습니다."
+    },
+    {
+      "seconds": 7,
+      "title": "즉각적인 위협은 아니다",
+      "subtitle": "NIST 양자내성암호 표준은 이번 발견의 영향 없음",
+      "voice": "두 기업은 대중에 대한 즉각적인 위협은 아니며, NIST 양자내성암호 표준도 영향을 받지 않는다고 설명했습니다."
+    },
+    {
+      "seconds": 6,
+      "title": "2027년 상반기",
+      "subtitle": "두 기업의 자체 시스템 전환 목표",
+      "voice": "자체 시스템의 양자내성암호 전환을 2027년 상반기로 앞당길 계획입니다."
+    },
+    {
+      "seconds": 5,
+      "title": "공식 발표부터 확인",
+      "subtitle": "AI LAB · 출처 2026.12.05 공동 성명",
+      "voice": "더 자세한 내용은 AI LAB과 공식 발표에서 확인하세요."
+    }
+  ]
+}
