@@ -62,6 +62,22 @@ def discover_gemini(key):
         if not page:return data
     raise ValueError("Incomplete model list")
 
+def call_flash_lite_native(key,prompt,max_out):
+    import httpx
+    r=httpx.post(BASE+"/models/gemini-3.5-flash-lite:generateContent",
+        headers={"x-goog-api-key":key},
+        json={"contents":[{"parts":[{"text":prompt}]}],
+              "generationConfig":{"maxOutputTokens":max_out,"temperature":0}},
+        timeout=50,follow_redirects=False)
+    r.raise_for_status()
+    d=r.json()
+    u=d["usageMetadata"]
+    candidate=(d.get("candidates") or [{}])[0]
+    answer="".join(part.get("text","") for part in candidate.get("content",{}).get("parts",[])
+                   if not part.get("thought"))
+    return answer,u["promptTokenCount"],u.get("candidatesTokenCount",0),{
+        **safe_headers(r.headers),"http_status":r.status_code,"api_method":"generateContent"}
+
 def call(m,prompt,max_out):
     if m["provider"]=="groq":
         from groq import Groq
@@ -73,6 +89,8 @@ def call(m,prompt,max_out):
         return r.choices[0].message.content or "",r.usage.prompt_tokens,r.usage.completion_tokens,safe_headers(raw.headers)
     import httpx
     key=os.environ["GEMINI_API_KEY"]
+    if m["id"]=="gemini-3.5-flash-lite":
+        return call_flash_lite_native(key,prompt,max_out)
     r=httpx.post(BASE+"/openai/chat/completions",headers={"Authorization":"Bearer "+key},json={"model":m["id"],"messages":[{"role":"user","content":prompt}],"max_tokens":max_out,"temperature":0},timeout=35,follow_redirects=False)
     r.raise_for_status();d=r.json();u=d["usage"]
     return d["choices"][0]["message"]["content"] or "",u["prompt_tokens"],u["completion_tokens"],safe_headers(r.headers)
@@ -102,10 +120,10 @@ def execute(c,m,task,prompt,transport=call,now=None,max_out=MAX_OUT):
         finish(c,m,task,status,inp,max_out,round(time.monotonic()-t,3),h)
     return {"model":m["id"],"status":status}
 
-def route(c,task_type,task,eligible,transport=call,now=None):
+def route(c,task_type,task,eligible,transport=call,now=None,*,max_out=MAX_OUT):
     for name in ORDERS[task_type]:
         if name not in eligible:continue
-        result=execute(c,MODELS[name],task,PROMPT,transport,now)
+        result=execute(c,MODELS[name],task,PROMPT,transport,now,max_out=max_out)
         # Different provider may be used only on later admission, not after an ambiguous call.
         if result["status"]!="deferred":return result
     return {"status":"waiting"}
