@@ -15,6 +15,7 @@
 /* v0.5 — profile and contact utility, four main menus retained */
 .head .wrap{position:relative}.about-link{flex:none;font-size:13px;font-weight:750;color:var(--green);text-decoration:none;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:white}.about-link:hover,.about-link[aria-current=page]{border-color:var(--green);background:#eaf1e5}.profile{max-width:900px;margin:30px auto 55px}.profile-hero{margin:20px 0 30px;display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:24px;background:#eaf1e5;border:1px solid #d4e2d0;border-radius:20px;padding:32px}.profile-mark{display:grid;place-content:center;background:var(--green);color:white;font-size:44px;line-height:1;letter-spacing:-3px;font-weight:850;border-radius:22px;width:84px;height:84px;grid-auto-flow:column;align-items:end}.profile-mark span{font-size:27px}.profile-label{font-size:11px;font-weight:800;letter-spacing:1.8px;color:var(--green)}.profile .profile-hero h1{font-size:clamp(27px,3.5vw,42px);margin:9px 0;letter-spacing:-1.7px}.profile-hero p{margin:0;font-size:15px}.profile-section{margin:28px 0;padding-bottom:22px;border-bottom:1px solid var(--line)}.profile-section h2{font-size:23px;letter-spacing:-.7px;margin:0 0 10px}.profile-section p{margin:8px 0;font-size:15px}.profile-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:15px}.profile-tags span{font-size:12px;border:1px solid var(--line);border-radius:20px;padding:4px 11px;background:white;color:var(--green)}.profile-projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}.profile-projects h3{margin:6px 0;font-size:21px;letter-spacing:-.5px}.profile-projects .link-card{padding:19px}.contact-box{display:flex;align-items:center;justify-content:space-between;gap:16px;background:white;border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:14px}.contact-box p{font-size:13px;margin:4px 0 0}.contact-button{display:inline-block;flex:none;background:var(--green);color:white;font-size:13px;font-weight:750;text-decoration:none;border-radius:9px;padding:9px 13px}.profile .contact-note{font-size:13px;color:var(--sub)}.profile-principles{font-size:13px;color:var(--sub)}.profile-principles summary{cursor:pointer;font-weight:700;color:var(--ink)}
 @media(max-width:640px){.about-link{position:absolute;right:16px;top:12px;font-size:12px;padding:5px 10px}.profile{margin:20px auto 40px}.profile-hero{grid-template-columns:1fr;gap:13px;padding:21px 19px}.profile-mark{width:54px;height:54px;border-radius:14px;font-size:29px}.profile-mark span{font-size:18px}.profile-hero p{font-size:14px}.profile-projects{grid-template-columns:1fr;gap:10px}.contact-box{align-items:flex-start;flex-direction:column}.profile-section{margin:23px 0}}
+.dd-summary,.dd-note,.dd-figure{background:#edf5ed;border:1px solid #dce6de;border-radius:14px;padding:20px 24px;margin:24px 0}.dd-summary{border-left:4px solid #176447}.dd-summary ul{margin:8px 0 0}.dd-summary strong,.dd-note strong,.dd-figure strong{color:#176447}.dd-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0}.dd-stat{padding:18px 14px;border:1px solid #dce6de;border-radius:14px;min-width:0}.dd-stat span,.dd-stat small{display:block;font-size:13px;color:var(--sub)}.dd-stat b{display:block;font-size:clamp(25px,4vw,38px);color:#176447;margin:8px 0;line-height:1.25}.dd-bar-row{display:grid;grid-template-columns:72px 1fr 48px;align-items:center;gap:12px;margin:14px 0;font-size:14px}.dd-track{height:24px;background:#dbe6dd;border-radius:5px;overflow:hidden}.dd-fill{height:100%;background:#176447}.dd-flow{display:flex;gap:8px;align-items:center;margin:14px 0}.dd-step{flex:1;min-width:0;text-align:center;border:1px solid #dce6de;border-radius:9px;background:#fff;padding:12px 8px;font-size:13px}.dd-step b{display:block;color:#176447}.dd-figure figcaption{font-size:13px;color:var(--sub);margin-top:14px}.dd-note{background:#fcfbf3}.dd-ref{font-size:12px;color:#176447;margin-left:4px;vertical-align:super}.dd-sources{overflow-wrap:anywhere}@media(max-width:540px){.dd-metrics{grid-template-columns:1fr}.dd-flow{flex-direction:column}.dd-step{width:100%}.dd-bar-row{grid-template-columns:60px 1fr 32px}}
 </style>
 </head>
 <body>
@@ -84,6 +85,122 @@ const hubs=[["news", "AI 뉴스", "NEWS", "최신 소식과 공식 발표", "정
 
 const newsArticles=[
   {
+    "id": "news-7dd96501f27b5a89",
+    "title": "캘리포니아 공공기관의 챗GPT 사용료는 왜 반값이 됐을까?",
+    "summary": "작은 지방정부가 AI를 써보고 싶어도 직원마다 매달 비용을 내야 한다면 시작부터 부담이 될 수 있습니다. 오픈AI와 미국 캘리포니아주의 새로운 협약은 이 비용 구조를 바꾸는 사례입니다.",
+    "published": "2026.12.06",
+    "announced": "2026.12.04",
+    "source": "https://openai.com/index/expanding-ai-access-california-government",
+    "sourceName": "OpenAI 공식 발표",
+    "facts": [
+      "지원 대상 공공기관은 챗GPT 기업용 서비스의 사용자별 월 기본료를 면제받습니다.",
+      "사용량 요금은 50% 할인되며, 최소 가입 인원이나 의무 지출액이 없습니다.",
+      "비용 장벽이 낮아지는 이유와 실제 도입 효과를 어떻게 판단해야 하는지 살펴봅니다."
+    ],
+    "metrics": [
+      {
+        "label": "사용자별 월 기본료",
+        "value": "$0",
+        "note": "플랫폼 요금 면제"
+      },
+      {
+        "label": "사용량 요금",
+        "value": "50%↓",
+        "note": "지원 대상 기관"
+      },
+      {
+        "label": "최소 가입 조건",
+        "value": "없음",
+        "note": "인원·지출 약정"
+      }
+    ],
+    "deepDive": [
+      {
+        "kind": "background",
+        "heading": "01. 무엇이 달라졌을까?",
+        "body": "오픈AI는 12월 4일 캘리포니아주와 협약을 발표했습니다. 주정부와 지방정부 직원들이 챗GPT 엔터프라이즈를 이용하도록 지원하는 내용입니다. 일반 챗GPT 이용자 전체를 대상으로 한 가격 인하는 아닙니다.",
+        "refs": [
+          1
+        ]
+      },
+      {
+        "kind": "concept",
+        "heading": "02. 기본료가 무료라면 AI도 무료일까?",
+        "body": "그렇지는 않습니다. 기본료는 이용 권한에 대해 정기적으로 내는 비용이고, 사용량 요금은 실제 서비스를 이용하면서 발생하는 비용입니다. 협약은 전자를 면제하고 후자를 할인하는 방식입니다.\n따라서 기관의 실제 비용은 사용량과 적용 조건에 따라 달라집니다. 무조건 모든 비용이 절반이 된다고 해석하면 안 됩니다.",
+        "figure": {
+          "type": "bars",
+          "title": "사용량 요금이 절반이 되는 구조",
+          "rows": [
+            {
+              "label": "할인 전",
+              "value": 100
+            },
+            {
+              "label": "할인 후",
+              "value": 50
+            }
+          ],
+          "caption": "개념도 · 할인 전 사용량 비용을 100으로 가정한 상대 비교입니다. 실제 청구 금액이나 기관별 실적이 아닙니다. 100 × (1−0.5) = 50."
+        },
+        "refs": [
+          1
+        ]
+      },
+      {
+        "kind": "example",
+        "heading": "03. 왜 작은 기관에도 의미가 있을까?",
+        "body": "최소 인원이나 지출 조건이 없으면, 예산을 크게 배정하기 전에 일부 업무를 대상으로 도입 효과를 확인할 수 있습니다. 이는 이번 계약 조건을 바탕으로 한 해석입니다. 실제로 어떤 기관이 얼마나 도입했는지는 별도 확인이 필요합니다.",
+        "figure": {
+          "type": "flow",
+          "title": "작게 시작하고 효과를 검증하는 방식",
+          "steps": [
+            {
+              "label": "업무 선정",
+              "detail": "공개 문서 검토"
+            },
+            {
+              "label": "AI 활용",
+              "detail": "보고 초안 작성"
+            },
+            {
+              "label": "직원 검토",
+              "detail": "원문·수치 대조"
+            },
+            {
+              "label": "효과 측정",
+              "detail": "시간·품질 비교"
+            }
+          ],
+          "caption": "AI LAB 자체 개념도 · OpenAI Academy가 안내한 공개 보고서 활용 및 업무 품질 평가를 참고해 재구성했습니다."
+        },
+        "refs": [
+          1,
+          2
+        ]
+      },
+      {
+        "kind": "meaning",
+        "heading": "04. 앞으로 확인해야 할 것은?",
+        "body": "도입 비용 감소가 곧 행정 서비스 개선을 보장하지는 않습니다. 예를 들어 AI가 보고서 작성 시간을 줄였더라도 사람이 오류를 확인하는 시간이 늘었다면 전체 업무 효율은 다르게 평가될 수 있습니다. 기관별 정보보호 기준, 직원 교육, 검증 절차와 실제 사용 비용도 함께 살펴봐야 합니다.\n오픈AI 아카데미는 12월 10일(행사 안내 기준) 관련 안내 행사를 열고, 도입 절차와 시간 절감·업무 품질 측정 방법을 다룰 예정이라고 밝혔습니다.",
+        "refs": [
+          2
+        ]
+      }
+    ],
+    "practical": "이번 발표의 핵심은 단순 할인보다 도입 부담을 낮추고 작은 규모의 시험을 가능하게 하는 계약 구조입니다. 앞으로는 계약 발표보다 실제 도입 효과와 검증 비용을 함께 확인할 필요가 있습니다.",
+    "caution": "지원 조건을 충족하는 캘리포니아 주정부·지방정부 기관에 한정된 혜택입니다. 비용 비교와 업무 흐름은 이해를 위한 개념도이며 실제 도입 성과가 아닙니다.",
+    "references": [
+      {
+        "name": "OpenAI, Expanding AI access for California’s public servants (2026.12.04)",
+        "url": "https://openai.com/index/expanding-ai-access-california-government/"
+      },
+      {
+        "name": "OpenAI Academy, ChatGPT for California Government (2026.12.10 개최 예정)",
+        "url": "https://academy.openai.com/public/clubs/government/events/chatgpt-for-california-government-g4rqs7i6ex"
+      }
+    ]
+  },
+  {
     "id": "news-4f74d0be62886077",
     "title": "OpenAI·Anthropic, 양자내성암호 전환 가속 촉구",
     "summary": "두 기업은 일부 인터넷 암호의 수학적 취약점을 발견했다고 밝혔다. NIST 양자내성암호 표준은 이번 발견의 영향을 받지 않으며, 일반 대중에 대한 즉각적인 위협은 아니라고 설명했다.",
@@ -117,7 +234,7 @@ const newsArticles=[
   }
 ];
 const newsHub=hubs.find(h=>h[0]==='news');
-newsHub[4]='공식 발표를 바탕으로 핵심 내용과 활용 아이디어를 정리합니다. 현재는 검수 후 게시하는 시범 운영입니다.';
+newsHub[4]='공식 발표를 바탕으로 핵심 사실, 등장 배경, 기술 원리, 활용 사례와 한계를 설명합니다.';
 newsHub[5].unshift(...newsArticles.map(n=>['AI 뉴스 · '+n.announced,n.title,n.summary,'#news/'+n.id]));
 
 const $=id=>document.getElementById(id);let category='전체';
@@ -135,7 +252,7 @@ const projectHub=hubs.find(h=>h[0]==='projects');projectHub[3]='직접 만든 �
 
 function showHub(h){const v=$('hub-view');v.replaceChildren();const hd=document.createElement('div');hd.className='hub-heading';hd.innerHTML='<a class="back" href="#home">← 홈</a><div class="kicker" style="margin-top:20px">'+h[2]+'</div><h1>'+h[1]+'</h1><p>'+h[3]+'</p>';v.append(hd);const note=document.createElement('div');note.className='hub-note';note.textContent=h[4];v.append(note);const search=document.createElement('div');search.className='search';const input=document.createElement('input');input.type='search';input.placeholder=h[1]+' 검색';input.setAttribute('aria-label',h[1]+' 검색');search.append(input);v.append(search);const list=document.createElement('div');list.className='hub-list';v.append(list);function draw(){list.replaceChildren();const q=input.value.trim().toLowerCase();for(const item of h[5].filter(x=>x.slice(0,3).join(' ').toLowerCase().includes(q))){const a=document.createElement('a');a.className='link-card';a.href=item[3];if(item[3].startsWith('https://')){a.target='_blank';a.rel='noopener noreferrer'}for(const [tag,cls,str] of [['span','hub-label',item[0]],['h2','',item[1]],['p','',item[2]],['span','action',item[3].startsWith('https://')?'외부 자료 열기 ↗':'내용 보기 →']]){const e=document.createElement(tag);e.className=cls;e.textContent=str;a.append(e)}list.append(a)}if(!list.children.length){const e=document.createElement('div');e.className='empty';e.textContent='검색 결과가 없습니다.';list.append(e)}}input.addEventListener('input',draw);draw();if(h[0]==='projects'){const log=document.createElement('section');log.className='project-log';log.innerHTML='<h2>개발 기록</h2><div class="log-row"><strong>v0.6</strong><span>공식 발표 기반 첫 AI 뉴스 게시</span></div><div class="log-row"><strong>v0.5</strong><span>공개 콘텐츠 분리 및 업데이트 구조 개선</span></div><div class="log-row"><strong>v0.4</strong><span>운영자 소개·협업 문의 안내 추가</span></div><div class="log-row"><strong>v0.3</strong><span>메뉴 4개로 통합 · 검색 중심의 간결한 홈</span></div><div class="log-row"><strong>v0.2</strong><span>기술 콘텐츠와 프로젝트 자료 확장</span></div><div class="log-row"><strong>v0.1</strong><span>첫 정적 웹사이트와 가이드 구현</span></div>';v.append(log)}}
 function renderLatestNews(){const root=$('latest-news-cards');root.replaceChildren();for(const n of newsArticles.slice(0,3)){const a=document.createElement('a');a.className='link-card';a.href='#news/'+n.id;for(const [tag,cls,value] of [['span','hub-label','AI 뉴스 · '+n.announced],['h2','',n.title],['p','',n.summary],['span','action','내용 보기 →']]){const el=document.createElement(tag);el.className=cls;el.textContent=value;a.append(el)}root.append(a)}}
-function showNewsArticle(n){const v=$('article-view');v.replaceChildren();const back=document.createElement('a');back.className='back';back.href='#news';back.textContent='← 뉴스 목록';v.append(back);function add(tag,value,cls){const e=document.createElement(tag);e.className=cls||'';e.textContent=value;v.append(e);return e}add('div','AI 뉴스 · OpenAI','kicker').style.marginTop='25px';add('h1',n.title);add('p',n.summary,'lead');add('div','공식 발표 '+n.announced+' · 게시 '+n.published+' · AI LAB 편집','article-meta');add('h2','핵심 내용');const ul=document.createElement('ul');for(const f of n.facts){const li=document.createElement('li');li.textContent=f;ul.append(li)}v.append(ul);add('h2','어떻게 활용할까?');add('p',n.practical);add('h2','이용 시 확인할 점');add('p',n.caution);add('h2','공식 출처');const link=document.createElement('a');link.href=n.source;link.target='_blank';link.rel='noopener noreferrer';link.textContent=n.sourceName+' ('+n.announced+') ↗';v.append(link);add('p','공식 발표 기반 AI 초안 작성 후 편집·검수한 기사입니다.','article-meta');document.title=n.title+' | AI LAB';window.scrollTo(0,0)}
+function showNewsArticle(n){const v=$('article-view');v.replaceChildren();function el(tag,value,cls,parent=v){const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=value;parent.append(e);return e}const back=el('a','← 뉴스 목록','back');back.href='#news';const rich=Array.isArray(n.deepDive)&&n.deepDive.length>0;el('div',(rich?'AI 뉴스 · DEEP DIVE':'AI 뉴스')+' · '+n.sourceName,'kicker').style.marginTop='25px';el('h1',n.title);el('p',n.summary,'lead');el('div','공식 발표 '+n.announced+' · 게시 '+n.published+' · AI LAB 편집','article-meta');const box=rich?el('div',undefined,'dd-summary'):v;el(rich?'strong':'h2',rich?'이번 기사에서 알아볼 세 가지':'핵심 내용','',box);const ul=el('ul',undefined,'',box);for(const f of n.facts)el('li',f,'',ul);function metrics(){if(!Array.isArray(n.metrics)||!n.metrics.length)return;const grid=el('div',undefined,'dd-metrics');for(const x of n.metrics.slice(0,3)){const card=el('div',undefined,'dd-stat',grid);el('span',x.label,'',card);el('b',x.value,'',card);el('small',x.note,'',card)}}function figure(f){if(!f||!['bars','flow'].includes(f.type))return;const fig=el('figure',undefined,'dd-figure');el('strong',f.title,'',fig);if(f.type==='bars'&&Array.isArray(f.rows)&&f.rows.length){const max=Math.max(...f.rows.map(x=>Number(x.value)));if(max>0)for(const x of f.rows){const row=el('div',undefined,'dd-bar-row',fig);el('span',x.label,'',row);const track=el('div',undefined,'dd-track',row);const bar=el('div',undefined,'dd-fill',track);bar.style.width=Math.max(0,Math.min(100,Number(x.value)/max*100))+'%';el('b',String(x.value),'',row)}}else if(f.type==='flow'&&Array.isArray(f.steps)){const flow=el('div',undefined,'dd-flow',fig);f.steps.forEach((x,i)=>{if(i)el('span','→','',flow);const step=el('div',undefined,'dd-step',flow);el('b',x.label,'',step);el('span',x.detail,'',step)})}el('figcaption',f.caption,'',fig)}if(rich){n.deepDive.forEach((section,i)=>{el('h2',section.heading);for(const para of section.body.split('\n').filter(Boolean))el('p',para);if(i===0)metrics();figure(section.figure);if(Array.isArray(section.refs)){const p=el('p',undefined);for(const number of section.refs){if(!Number.isInteger(number)||number<1||number>(n.references||[]).length)continue;const a=el('a','['+number+']','dd-ref',p);a.href='#news/'+n.id;a.onclick=e=>{e.preventDefault();document.getElementById('news-source-'+number)?.scrollIntoView({block:'center'})}}}});const note=el('div',undefined,'dd-note');el('strong','AI LAB의 관점','',note);el('p',n.practical,'',note)}else{el('h2','어떻게 활용할까?');el('p',n.practical)}el('h2','이용 시 확인할 점');el('p',n.caution);el('h2','참고 자료');const refs=Array.isArray(n.references)&&n.references.length?n.references:[{name:n.sourceName+' ('+n.announced+')',url:n.source}];const ol=el('ol',undefined,'dd-sources');refs.forEach((r,i)=>{if(typeof r.url!=='string'||!r.url.startsWith('https://'))return;const li=el('li',undefined,'',ol);li.id='news-source-'+(i+1);const link=el('a',r.name+' ↗','',li);link.href=r.url;link.target='_blank';link.rel='noopener noreferrer'});el('p','공식 발표 기반 AI 해설 기사입니다. 가상 예시와 해석은 실제 성과와 구분합니다.','article-meta');document.title=n.title+' | AI LAB';window.scrollTo(0,0)}
 function route(){const requested=location.hash.slice(1)||'home';const hash=legacyRoutes[requested]||requested;if(hash!==requested){history.replaceState(null,'','#'+hash)}const g=hash.startsWith('guide/')?guides.find(x=>x.id===hash.slice(6)):null;const n=hash.startsWith('news/')?newsArticles.find(x=>x.id===hash.slice(5)):null;const hub=hubs.find(h=>h[0]===hash);$('home-view').hidden=!!g||!!n||hash==='about'||!!hub;$('article-view').hidden=!g&&!n;$('about-view').hidden=hash!=='about';if(hash==='about')$('about-link').setAttribute('aria-current','page');else $('about-link').removeAttribute('aria-current');$('hub-view').hidden=!hub;$('home-links').hidden=hash==='guides';$('latest-news').hidden=hash==='guides';$('use-resources').hidden=hash!=='guides';document.querySelector('.simple-hero').hidden=hash==='guides';$('guide-heading').textContent=hash==='guides'?'AI 활용':'최신 AI 활용';for(const a of $('nav').children){if(a.dataset.page===(g?'guides':n?'news':hash))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}if(n){showNewsArticle(n)}else if(g){$('article-view').innerHTML='<a class="back" href="#guides">← 가이드 목록</a><div class="kicker" style="margin-top:25px">'+g.category+' · 실습 가이드</div><h1>'+g.title+'</h1><p class="lead">'+g.description+'</p><div class="article-meta">'+g.date+' · 약 '+g.minutes+'분 읽기</div>'+details[g.id];if($('api-code'))$('api-code').textContent=example;for(const b of document.querySelectorAll('[data-copy]'))b.onclick=()=>copyCode(b);document.title=g.title+' | AI LAB';window.scrollTo(0,0)}else if(hub){showHub(hub);document.title=hub[1]+' | AI LAB';window.scrollTo(0,0)}else{document.title=hash==='about'?'소개·문의 | AI LAB':'AI LAB | AI 뉴스·활용·프로젝트';window.scrollTo(0,0)}}
 window.addEventListener('hashchange',route);render();renderLatestNews();route();
 </script>

@@ -42,6 +42,122 @@ const hubs=[["news", "AI 뉴스", "NEWS", "최신 소식과 공식 발표", "정
 
 const newsArticles=[
   {
+    "id": "news-7dd96501f27b5a89",
+    "title": "캘리포니아 공공기관의 챗GPT 사용료는 왜 반값이 됐을까?",
+    "summary": "작은 지방정부가 AI를 써보고 싶어도 직원마다 매달 비용을 내야 한다면 시작부터 부담이 될 수 있습니다. 오픈AI와 미국 캘리포니아주의 새로운 협약은 이 비용 구조를 바꾸는 사례입니다.",
+    "published": "2026.12.06",
+    "announced": "2026.12.04",
+    "source": "https://openai.com/index/expanding-ai-access-california-government",
+    "sourceName": "OpenAI 공식 발표",
+    "facts": [
+      "지원 대상 공공기관은 챗GPT 기업용 서비스의 사용자별 월 기본료를 면제받습니다.",
+      "사용량 요금은 50% 할인되며, 최소 가입 인원이나 의무 지출액이 없습니다.",
+      "비용 장벽이 낮아지는 이유와 실제 도입 효과를 어떻게 판단해야 하는지 살펴봅니다."
+    ],
+    "metrics": [
+      {
+        "label": "사용자별 월 기본료",
+        "value": "$0",
+        "note": "플랫폼 요금 면제"
+      },
+      {
+        "label": "사용량 요금",
+        "value": "50%↓",
+        "note": "지원 대상 기관"
+      },
+      {
+        "label": "최소 가입 조건",
+        "value": "없음",
+        "note": "인원·지출 약정"
+      }
+    ],
+    "deepDive": [
+      {
+        "kind": "background",
+        "heading": "01. 무엇이 달라졌을까?",
+        "body": "오픈AI는 12월 4일 캘리포니아주와 협약을 발표했습니다. 주정부와 지방정부 직원들이 챗GPT 엔터프라이즈를 이용하도록 지원하는 내용입니다. 일반 챗GPT 이용자 전체를 대상으로 한 가격 인하는 아닙니다.",
+        "refs": [
+          1
+        ]
+      },
+      {
+        "kind": "concept",
+        "heading": "02. 기본료가 무료라면 AI도 무료일까?",
+        "body": "그렇지는 않습니다. 기본료는 이용 권한에 대해 정기적으로 내는 비용이고, 사용량 요금은 실제 서비스를 이용하면서 발생하는 비용입니다. 협약은 전자를 면제하고 후자를 할인하는 방식입니다.\n따라서 기관의 실제 비용은 사용량과 적용 조건에 따라 달라집니다. 무조건 모든 비용이 절반이 된다고 해석하면 안 됩니다.",
+        "figure": {
+          "type": "bars",
+          "title": "사용량 요금이 절반이 되는 구조",
+          "rows": [
+            {
+              "label": "할인 전",
+              "value": 100
+            },
+            {
+              "label": "할인 후",
+              "value": 50
+            }
+          ],
+          "caption": "개념도 · 할인 전 사용량 비용을 100으로 가정한 상대 비교입니다. 실제 청구 금액이나 기관별 실적이 아닙니다. 100 × (1−0.5) = 50."
+        },
+        "refs": [
+          1
+        ]
+      },
+      {
+        "kind": "example",
+        "heading": "03. 왜 작은 기관에도 의미가 있을까?",
+        "body": "최소 인원이나 지출 조건이 없으면, 예산을 크게 배정하기 전에 일부 업무를 대상으로 도입 효과를 확인할 수 있습니다. 이는 이번 계약 조건을 바탕으로 한 해석입니다. 실제로 어떤 기관이 얼마나 도입했는지는 별도 확인이 필요합니다.",
+        "figure": {
+          "type": "flow",
+          "title": "작게 시작하고 효과를 검증하는 방식",
+          "steps": [
+            {
+              "label": "업무 선정",
+              "detail": "공개 문서 검토"
+            },
+            {
+              "label": "AI 활용",
+              "detail": "보고 초안 작성"
+            },
+            {
+              "label": "직원 검토",
+              "detail": "원문·수치 대조"
+            },
+            {
+              "label": "효과 측정",
+              "detail": "시간·품질 비교"
+            }
+          ],
+          "caption": "AI LAB 자체 개념도 · OpenAI Academy가 안내한 공개 보고서 활용 및 업무 품질 평가를 참고해 재구성했습니다."
+        },
+        "refs": [
+          1,
+          2
+        ]
+      },
+      {
+        "kind": "meaning",
+        "heading": "04. 앞으로 확인해야 할 것은?",
+        "body": "도입 비용 감소가 곧 행정 서비스 개선을 보장하지는 않습니다. 예를 들어 AI가 보고서 작성 시간을 줄였더라도 사람이 오류를 확인하는 시간이 늘었다면 전체 업무 효율은 다르게 평가될 수 있습니다. 기관별 정보보호 기준, 직원 교육, 검증 절차와 실제 사용 비용도 함께 살펴봐야 합니다.\n오픈AI 아카데미는 12월 10일(행사 안내 기준) 관련 안내 행사를 열고, 도입 절차와 시간 절감·업무 품질 측정 방법을 다룰 예정이라고 밝혔습니다.",
+        "refs": [
+          2
+        ]
+      }
+    ],
+    "practical": "이번 발표의 핵심은 단순 할인보다 도입 부담을 낮추고 작은 규모의 시험을 가능하게 하는 계약 구조입니다. 앞으로는 계약 발표보다 실제 도입 효과와 검증 비용을 함께 확인할 필요가 있습니다.",
+    "caution": "지원 조건을 충족하는 캘리포니아 주정부·지방정부 기관에 한정된 혜택입니다. 비용 비교와 업무 흐름은 이해를 위한 개념도이며 실제 도입 성과가 아닙니다.",
+    "references": [
+      {
+        "name": "OpenAI, Expanding AI access for California’s public servants (2026.12.04)",
+        "url": "https://openai.com/index/expanding-ai-access-california-government/"
+      },
+      {
+        "name": "OpenAI Academy, ChatGPT for California Government (2026.12.10 개최 예정)",
+        "url": "https://academy.openai.com/public/clubs/government/events/chatgpt-for-california-government-g4rqs7i6ex"
+      }
+    ]
+  },
+  {
     "id": "news-4f74d0be62886077",
     "title": "OpenAI·Anthropic, 양자내성암호 전환 가속 촉구",
     "summary": "두 기업은 일부 인터넷 암호의 수학적 취약점을 발견했다고 밝혔다. NIST 양자내성암호 표준은 이번 발견의 영향을 받지 않으며, 일반 대중에 대한 즉각적인 위협은 아니라고 설명했다.",
@@ -75,5 +191,5 @@ const newsArticles=[
   }
 ];
 const newsHub=hubs.find(h=>h[0]==='news');
-newsHub[4]='공식 발표를 바탕으로 핵심 내용과 활용 아이디어를 정리합니다. 현재는 검수 후 게시하는 시범 운영입니다.';
+newsHub[4]='공식 발표를 바탕으로 핵심 사실, 등장 배경, 기술 원리, 활용 사례와 한계를 설명합니다.';
 newsHub[5].unshift(...newsArticles.map(n=>['AI 뉴스 · '+n.announced,n.title,n.summary,'#news/'+n.id]));
