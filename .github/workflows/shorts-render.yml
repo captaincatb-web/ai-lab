@@ -1,0 +1,39 @@
+name: AI LAB narrated shorts pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/shorts-render.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ai-lab-video-pilot
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install open source rendering tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-nanum
+          python3 -m pip install --disable-pip-version-check 'supertonic==1.2.2' 'Pillow==11.3.0' 'huggingface_hub==0.34.4'
+      - name: Download fixed public TTS model revision
+        run: |
+          python3 - <<'PY'
+          from huggingface_hub import snapshot_download
+          snapshot_download(repo_id="supertone-oss-archive/supertonic-3",revision="aafc6e32416a594460b32413efc49d7fe4ce6d46",local_dir="tts-model")
+          PY
+      - name: Render reviewed storyboard and validate audio/video
+        run: python3 scripts/render_shorts.py production/news-4f74d0be62886077.json --model-dir tts-model --out video-output
+      - name: Save review artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: narrated-shorts-review
+          path: video-output/
+          if-no-files-found: error
+          retention-days: 7
