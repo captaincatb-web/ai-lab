@@ -1,0 +1,26 @@
+name: Daily AI LAB offline integration
+on:
+  push:
+    branches: ['test/daily-news-shorts-20261206']
+    paths: ['scripts/daily_*.py', 'scripts/test_daily_content.py', '.github/workflows/daily-news-offline.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Offline tests (no API secrets)
+        run: python3 -m unittest discover -s scripts -p 'test_daily_content.py' -v
+      - name: Stage website, storyboard and private metadata using synthetic fixture
+        run: python3 scripts/daily_content.py --fixture --out daily-fixture
+      - name: Save fixture (never publish)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: daily-offline-fixture
+          path: daily-fixture/
+          retention-days: 7
