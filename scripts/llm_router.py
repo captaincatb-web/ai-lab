@@ -82,6 +82,8 @@ def call(m,prompt,max_out):
         from groq import Groq
         key=os.environ["GROQ_API_KEY"]
         kw=dict(model=m["id"],messages=[{"role":"user","content":prompt}],max_completion_tokens=max_out,temperature=0)
+        from synthetic_news_router import NEWS_PROMPT_B
+        if prompt==NEWS_PROMPT_B:kw["response_format"]={"type":"json_object"}
         if "gpt-oss" in m["id"]:kw["reasoning_effort"]="low"
         raw=Groq(api_key=key,max_retries=0,timeout=35).chat.completions.with_raw_response.create(**kw)
         r=raw.parse()
@@ -97,16 +99,17 @@ def call(m,prompt,max_out):
 def execute(c,m,task,prompt,transport=call,now=None,max_out=MAX_OUT):
     now=time.time() if now is None else now
     # Only bounded synthetic public prompts allowed in this pilot, generous byte-based reserve.
-    from synthetic_news_router import NEWS_PROMPT,check_news
-    if prompt not in {PROMPT,NEWS_PROMPT}:raise ValueError("Pilot only supports fixed synthetic prompts")
+    from synthetic_news_router import NEWS_PROMPT,NEWS_PROMPT_B,check_news_reason
+    if prompt not in {PROMPT,NEWS_PROMPT,NEWS_PROMPT_B}:raise ValueError("Pilot only supports fixed synthetic prompts")
     inp=len(prompt.encode())+128
     if not reserve(c,m,task,inp,max_out,now):return {"model":m["id"],"status":"deferred"}
     t=time.monotonic()
     try:
         answer,i,o,h=transport(m,prompt,max_out)
         if not isinstance(i,int) or not isinstance(o,int) or min(i,o)<0:raise ValueError("Invalid usage")
-        passed=(answer.strip()=="42") if prompt==PROMPT else check_news(answer)
-        status="ok" if passed else "quality_fail"
+        reason=("ok" if answer.strip()=="42" else "arithmetic_answer") if prompt==PROMPT else check_news_reason(answer,prompt)
+        h={**h,"validation":reason}
+        status="ok" if reason=="ok" else "quality_fail"
         finish(c,m,task,status,i,o,round(time.monotonic()-t,3),h)
     except Exception as e:
         response=getattr(e,"response",None)
