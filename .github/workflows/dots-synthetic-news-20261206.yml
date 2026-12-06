@@ -1,0 +1,43 @@
+name: Dots synthetic news Router verification
+on:
+  push:
+    branches: ['test/dots-synthetic-news-20261206']
+    paths: ['.github/workflows/dots-synthetic-news-20261206.yml']
+permissions:
+  contents: read
+concurrency:
+  group: dots-synthetic-news-20261206
+  cancel-in-progress: false
+jobs:
+  synthetic:
+    if: github.run_attempt == 1 && !github.event.created && github.event.head_commit.message == 'AI-CORPS-24 one synthetic news trial per routing category'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install --disable-pip-version-check 'httpx==0.28.1' 'groq==1.7.0'
+      - name: Offline Router and synthetic news assertions
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_llm_router.py' -v
+          python3 -m unittest discover -s scripts -p 'synthetic_news_router.py' -v
+      - name: Two distinct routing categories and same-ledger replay, no publishing
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os,sys
+          k=os.environ.get("GEMINI_API_KEY","")
+          if not k or k[-4:].lower() not in {"9ojw","90jw","8mgk","mqys"} or not os.environ.get("GROQ_API_KEY"):
+              sys.exit("BLOCKED_TEST_KEYS")
+          PY
+          ledger="$(mktemp -d)/pilot.sqlite"
+          general=0
+          analysis=0
+          python3 scripts/synthetic_news_router.py general "$ledger" || general=$?
+          python3 scripts/synthetic_news_router.py analysis "$ledger" || analysis=$?
+          python3 scripts/synthetic_news_router.py replay "$ledger"
+          printf 'SYNTH_NEWS_COMPLETION general=%s analysis=%s\n' "$general" "$analysis"
+          test "$general" -eq 0 && test "$analysis" -eq 0
