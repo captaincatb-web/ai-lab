@@ -82,8 +82,8 @@ def call(m,prompt,max_out):
         from groq import Groq
         key=os.environ["GROQ_API_KEY"]
         kw=dict(model=m["id"],messages=[{"role":"user","content":prompt}],max_completion_tokens=max_out,temperature=0)
-        from synthetic_news_router import NEWS_PROMPT_B,NEWS_PROMPT_C
-        if prompt in {NEWS_PROMPT_B,NEWS_PROMPT_C}:kw["response_format"]={"type":"json_object"}
+        from synthetic_news_router import NEWS_PROMPT_B,NEWS_PROMPT_C,NEWS_PROMPT_D
+        if prompt in {NEWS_PROMPT_B,NEWS_PROMPT_C,NEWS_PROMPT_D}:kw["response_format"]={"type":"json_object"}
         if "gpt-oss" in m["id"]:kw["reasoning_effort"]="low"
         raw=Groq(api_key=key,max_retries=0,timeout=35).chat.completions.with_raw_response.create(**kw)
         r=raw.parse()
@@ -99,8 +99,8 @@ def call(m,prompt,max_out):
 def execute(c,m,task,prompt,transport=call,now=None,max_out=MAX_OUT):
     now=time.time() if now is None else now
     # Only bounded synthetic public prompts allowed in this pilot, generous byte-based reserve.
-    from synthetic_news_router import NEWS_PROMPT,NEWS_PROMPT_B,NEWS_PROMPT_C,check_news_reason
-    if prompt not in {PROMPT,NEWS_PROMPT,NEWS_PROMPT_B,NEWS_PROMPT_C}:raise ValueError("Pilot only supports fixed synthetic prompts")
+    from synthetic_news_router import NEWS_PROMPT,NEWS_PROMPT_B,NEWS_PROMPT_C,NEWS_PROMPT_D,check_news_reason
+    if prompt not in {PROMPT,NEWS_PROMPT,NEWS_PROMPT_B,NEWS_PROMPT_C,NEWS_PROMPT_D}:raise ValueError("Pilot only supports fixed synthetic prompts")
     inp=len(prompt.encode())+128
     if not reserve(c,m,task,inp,max_out,now):return {"model":m["id"],"status":"deferred"}
     t=time.monotonic()
