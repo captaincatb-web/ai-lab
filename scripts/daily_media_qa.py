@@ -21,8 +21,15 @@ def check(package):
     mean=re.search(r"mean_volume:\s*(-?[0-9.]+) dB",raw)
     if not peak or not mean:raise ValueError("audio missing")
     max_silence=max(silences,default=0)
-    if max_silence>1.2 or float(peak[1])>-.5 or not -30<=float(mean[1])<=-10:raise ValueError("audio QA threshold")
-    result={"status":"TECHNICAL_PASS","duration_seconds":length,"max_silence_at_minus35dB":max_silence,"peak_dBFS":float(peak[1]),"mean_dBFS":float(mean[1]),"scene_count":len(story["scenes"]),"semantic_review":"separate required","visual_review":"separate required","publish":False}
+    if max_silence>0.65 or float(peak[1])>-.5 or not -30<=float(mean[1])<=-10:raise ValueError("audio QA threshold")
+    cues=report.get("cues",[])
+    if not cues or not (package/"captions.srt").is_file():raise ValueError("narration captions missing")
+    for i,s in enumerate(story["scenes"]):
+        parts=[c["text"] for c in cues if c["scene"]==i]
+        if " ".join(parts)!=" ".join(s["voice"].split()) or any(len(p)>20 or "\n" in p for p in parts):raise ValueError("caption mismatch")
+    for a,b in zip(cues,cues[1:]):
+        if abs(a["end_seconds"]-b["start_seconds"])>0.001:raise ValueError("caption gap")
+    result={"caption_count":len(cues),"narration_text_match":True,"status":"TECHNICAL_PASS","duration_seconds":length,"max_silence_at_minus35dB":max_silence,"peak_dBFS":float(peak[1]),"mean_dBFS":float(mean[1]),"scene_count":len(story["scenes"]),"semantic_review":"separate required","visual_review":"separate required","publish":False}
     (package/"media-qa.json").write_text(json.dumps(result,indent=2))
     return result
 if __name__=="__main__":

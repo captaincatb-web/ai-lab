@@ -42,6 +42,29 @@ def put_key(d,text,rect,maximum,color):
             return
     raise ValueError("main key must be shorter")
 
+def split_cues(text,max_chars=20):
+    # Preserve all spoken words and punctuation; split on word boundaries only.
+    words=text.split()
+    result=[];line=""
+    for word in words:
+        if len(word)>max_chars:raise ValueError("caption word too long")
+        candidate=(line+" "+word).strip()
+        if line and len(candidate)>max_chars:
+            result.append(line);line=word
+        else:line=candidate
+    if line:result.append(line)
+    if " ".join(result)!=" ".join(words):raise ValueError("caption text lost")
+    return result
+
+def put_caption(d,text):
+    # One line, no arbitrary syllable break; readable minimum font.
+    for size in range(54,37,-2):
+        f=ImageFont.truetype(FONT+"Bold.ttf",size)
+        box=d.textbbox((86,1000),text,font=f)
+        if box[0]>=86 and box[2]<=878 and box[3]<=1110:
+            d.text((86,1000),text,font=f,fill="#f4f8ff");return
+    raise ValueError("caption too wide; shorten phrase")
+
 def frame(s,i,n,t,seconds,prior,total,host,fixture=False,overlay=False):
     im=Image.new("RGB",(W,H),"#0b1523");d=ImageDraw.Draw(im)
     for x in range(0,W,90):d.line((x,0,x,H),fill="#101e30")
@@ -71,7 +94,7 @@ def frame(s,i,n,t,seconds,prior,total,host,fixture=False,overlay=False):
     d.rounded_rectangle((64,952,896,1120),20,fill="#192c42")
     d.rectangle((64,952,73,1120),fill=accent)
     # Scene-level narration cue, not claimed as word-level alignment.
-    put(d,s.get("caption",s["voice"]),(86,965,878,1110),48,white,30)
+    put_caption(d,s.get("spoken_cue",s.get("caption",s["voice"])))
     put(d,f"BRIEF  {i+1}/{n}",(64,1152,890,1208),32,mint,28)
     if overlay:
         mask=Image.new("RGBA",(W,H));m=ImageDraw.Draw(mask)
@@ -88,8 +111,8 @@ def trim_edges(src,dst):
     starts=[float(x) for x in re.findall(r"silence_start:\s*([0-9.]+)",analysis)]
     ends=[float(x) for x in re.findall(r"silence_end:\s*([0-9.]+)",analysis)]
     length=duration(src)
-    begin=max(0,ends[0]-.10) if starts and ends and starts[0]<.03 else 0
-    end=min(length,starts[-1]+.12) if starts and ends and ends[-1]>=length-.06 else length
+    begin=max(0,ends[0]-.035) if starts and ends and starts[0]<.03 else 0
+    end=min(length,starts[-1]+.045) if starts and ends and ends[-1]>=length-.06 else length
     if end-begin<.5:raise ValueError("empty speech")
     run("ffmpeg","-v","error","-y","-i",src,"-ss",f"{begin:.6f}","-t",f"{end-begin:.6f}","-c:a","pcm_s16le",dst)
 
@@ -105,39 +128,58 @@ def main():
     from supertonic import TTS
     engine=TTS(model="supertonic-3",model_dir=str(a.model_dir),auto_download=False)
     style=engine.get_voice_style(voice_name=a.voice)
+    cues=[];scene_reports=[]
     with tempfile.TemporaryDirectory() as td:
-        root=Path(td);times=[]
+        root=Path(td)
         for i,s in enumerate(scenes):
             if any(not isinstance(s[k],str) or not 1<=len(s[k])<=240 for k in ("title","subtitle","voice")):raise ValueError("scene")
-            voice=s["voice"].replace("AI LAB","에이아이 랩").replace("NIST","니스트").replace("AI","에이아이")
-            wav,_=engine.synthesize(text=voice,voice_style=style,lang="ko",speed=1.05)
-            raw=root/f"{i}-raw.wav";path=root/f"{i}.wav";engine.save_audio(wav,str(raw));trim_edges(raw,path);dur=duration(path)
-            if not .5<=dur<=25:raise ValueError("voice duration")
-            frames=math.ceil(max(3.2,dur+.25)*FPS)
-            times.append((dur,frames))
-        total=sum(n for _,n in times)/FPS
+            parts=split_cues(s["voice"])
+            if not parts:raise ValueError("empty narration")
+            scene_reports.append({"scene":i+1,"voice_seconds":0,"scene_seconds":0,"cue_count":len(parts)})
+            for part in parts:
+                k=len(cues)
+                voice=part.replace("AI LAB","에이아이 랩").replace("NIST","니스트").replace("AI","에이아이").replace("GPT","지피티")
+                wav,_=engine.synthesize(text=voice,voice_style=style,lang="ko",speed=1.05)
+                raw=root/f"{k}-raw.wav";audio=root/f"{k}.wav"
+                engine.save_audio(wav,str(raw));trim_edges(raw,audio);dur=duration(audio)
+                if not .5<=dur<=25:raise ValueError("voice duration")
+                count=math.ceil((dur+.04)*FPS)
+                cues.append({"scene":i,"text":part,"frames":count,"voice_seconds":dur})
+                scene_reports[i]["voice_seconds"]+=dur
+                scene_reports[i]["scene_seconds"]+=count/FPS
+        total=sum(c["frames"] for c in cues)/FPS
         if not 10<=total<=60:raise ValueError("video duration")
-        prior=0
-        for i,s in enumerate(scenes):
-            dur,count=times[i];seconds=count/FPS
-            frame(s,i,len(scenes),seconds*.7,seconds,prior,total,host,fixture,True).save(a.package/f"safe-overlay-{i+1}.png")
-            # Feed raw RGB directly instead of storing hundreds of frame PNGs.
-            cmd=["ffmpeg","-v","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","pipe:0","-i",str(root/f"{i}.wav"),"-af","loudnorm=I=-18:TP=-2:LRA=11,alimiter=limit=0.75:level=false,apad","-t",f"{seconds:.6f}","-c:v","libx264","-preset","ultrafast","-crf","23","-pix_fmt","yuv420p","-threads","2","-c:a","aac","-ar","48000","-ac","1",str(root/f"{i}.mp4")]
+        prior=0;scene_prior=0;last_scene=-1
+        for k,cue in enumerate(cues):
+            i=cue["scene"];s=dict(scenes[i],spoken_cue=cue["text"])
+            count=cue["frames"];seconds=count/FPS
+            if i!=last_scene:scene_prior=0;last_scene=i
+            cue["start_seconds"]=prior;cue["end_seconds"]=prior+seconds
+            if scene_prior==0:
+                frame(s,i,len(scenes),.7,seconds,prior,total,host,fixture,True).save(a.package/f"safe-overlay-{i+1}.png")
+            cmd=["ffmpeg","-v","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","pipe:0","-i",str(root/f"{k}.wav"),"-af","loudnorm=I=-18:TP=-2:LRA=11,alimiter=limit=0.75:level=false,apad","-t",f"{seconds:.6f}","-c:v","libx264","-preset","ultrafast","-crf","23","-pix_fmt","yuv420p","-threads","2","-c:a","aac","-ar","48000","-ac","1",str(root/f"{k}.mp4")]
             proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
             try:
-                for f in range(count):proc.stdin.write(frame(s,i,len(scenes),f/FPS,seconds,prior,total,host,fixture).tobytes())
+                for f in range(count):
+                    # The graphic only animates at scene start, not every subtitle change.
+                    elapsed=scene_prior+f/FPS
+                    proc.stdin.write(frame(s,i,len(scenes),elapsed,seconds,prior-scene_prior,total,host,fixture).tobytes())
                 proc.stdin.close()
                 if proc.wait()!=0:raise RuntimeError("ffmpeg render failed")
             finally:
                 if proc.poll() is None:proc.kill();proc.wait()
-            prior+=seconds
-        listing=root/"concat.txt";listing.write_text("".join(f"file '{i}.mp4'\n" for i in range(len(scenes))))
+            prior+=seconds;scene_prior+=seconds
+        listing=root/"concat.txt";listing.write_text("".join(f"file '{k}.mp4'\n" for k in range(len(cues))))
         video=a.package/(doc["id"]+".mp4")
         run("ffmpeg","-v","error","-y","-f","concat","-safe","0","-i",listing,"-c","copy","-movflags","+faststart",video)
+    def stamp(x):
+        ms=round(x*1000);h,ms=divmod(ms,3600000);m,ms=divmod(ms,60000);sec,ms=divmod(ms,1000)
+        return f"{h:02}:{m:02}:{sec:02},{ms:03}"
+    (a.package/"captions.srt").write_text("\n\n".join(f"{k+1}\n{stamp(c['start_seconds'])} --> {stamp(c['end_seconds'])}\n{c['text']}" for k,c in enumerate(cues))+"\n",encoding="utf-8")
     info=probe(video);v=next(x for x in info["streams"] if x["codec_type"]=="video");audio=next(x for x in info["streams"] if x["codec_type"]=="audio")
     actual=float(info["format"]["duration"])
     if (v["width"],v["height"])!=(W,H) or audio["codec_name"]!="aac" or not 10<=actual<=60:raise ValueError("media invalid")
-    report={"id":doc["id"],"fixture":fixture,"audio":"supertonic-3","width":W,"height":H,"fps":FPS,"duration":actual,"safe_zone":SAFE,"profile":"youtube","sync":"scene-level only","status":"FIXTURE_NOT_FOR_PUBLISH" if fixture else "REVIEW_REQUIRED","scenes":[{"voice_seconds":round(d,3),"scene_seconds":n/FPS} for d,n in times]}
+    report={"id":doc["id"],"fixture":fixture,"audio":"supertonic-3","width":W,"height":H,"fps":FPS,"duration":actual,"safe_zone":SAFE,"profile":"youtube","sync":"phrase-level synthesized audio and exact narration captions","status":"FIXTURE_NOT_FOR_PUBLISH" if fixture else "REVIEW_REQUIRED","scenes":scene_reports,"cues":cues}
     (a.package/"render-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2))
     print("SAFE_RENDER_PASS "+json.dumps(report,ensure_ascii=False))
 if __name__=="__main__":main()

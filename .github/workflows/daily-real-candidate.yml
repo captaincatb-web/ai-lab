@@ -27,8 +27,10 @@ jobs:
           PY
       - name: Stage and render one source-reviewed candidate (no publishing)
         run: |
-          python3 scripts/daily_content.py --source production/daily-review/news-7dd96501f27b5a89/source.json --editor production/daily-review/news-7dd96501f27b5a89/editor.json --out real-candidate
+          python3 -c 'import json; from pathlib import Path; d=json.loads(Path("production/daily-queue/2026-12-06.json").read_text()); Path("/tmp/source.json").write_text(json.dumps(d["source"])); Path("/tmp/editor.json").write_text(json.dumps(d["editor"]))'
+          python3 scripts/daily_content.py --source /tmp/source.json --editor /tmp/editor.json --out real-candidate
           python3 scripts/render_daily_shorts.py real-candidate --model-dir tts-model
+          python3 scripts/daily_media_qa.py real-candidate
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: real-source-shorts-review
