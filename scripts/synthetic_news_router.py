@@ -34,8 +34,23 @@ RSS_B=f"""<rss><channel><item><title>가상 솔빛시 주민센터 대기 안내
 SOURCE_B=select(parse_feed(RSS_B,"Synthetic fixture only",FIXED_NOW),set())
 NEWS_PROMPT_B=NEWS_PROMPT.split(SOURCE["title"],1)[0]+SOURCE_B["title"]+"\n"+"\n".join(FACTS_B)
 
+FACTS_C=("시범 서비스는 청소년센터 두 곳에서 운영됩니다.",
+         "프로그램은 삼 주일 동안 이어집니다.",
+         "신청하는 청소년에게 참가비를 받지 않습니다.")
+RSS_C=f"""<rss><channel><item><title>가상 온샘시 청소년센터 체험 안내 시범 운영</title><link>https://openai.com/synthetic-router-fixture-c-not-a-real-article/</link><pubDate>Sun, 06 Dec 2026 04:15:00 GMT</pubDate><description>{' '.join(FACTS_C)}</description></item></channel></rss>""".encode()
+SOURCE_C=select(parse_feed(RSS_C,"Synthetic fixture only",FIXED_NOW),set())
+SCENE_EXAMPLE=[
+    {"caption":"가상 운영 장소 안내","voice":FACTS_C[0],"visual":"지도 위에 센터 두 곳을 표시"},
+    {"caption":"가상 운영 기간 안내","voice":FACTS_C[1],"visual":"달력에 시범 기간을 강조"},
+    {"caption":"가상 참가 방법 안내","voice":FACTS_C[2],"visual":"안내 화면에 무료 참가 문구 표시"},
+]
+NEWS_PROMPT_C=NEWS_PROMPT.split(SOURCE["title"],1)[0]+SOURCE_C["title"]+"\n"+"\n".join(FACTS_C)+(
+    "\nshorts.scenes는 아래 배열을 그대로 사용한다. visual에도 영문이나 이모지만 쓰지 않는다. "
+    "shorts.hook은 '가상 체험 소식 알아보기', shorts.cta는 '가상 안내를 다시 확인하세요'로 쓴다.\n"
+    +json.dumps(SCENE_EXAMPLE,ensure_ascii=False))
+
 def check_news_reason(answer,prompt=NEWS_PROMPT):
-    expected=FACTS_B if prompt==NEWS_PROMPT_B else FACTS
+    expected={NEWS_PROMPT:FACTS,NEWS_PROMPT_B:FACTS_B,NEWS_PROMPT_C:FACTS_C}[prompt]
     try: d=json.loads(answer)
     except (ValueError,TypeError): return "invalid_json"
     try: d=validate(d)
@@ -144,18 +159,19 @@ class SyntheticTests(unittest.TestCase):
             self.assertEqual(fresh.execute("SELECT COUNT(*),sum(inp),sum(out) FROM calls").fetchone(),(1,80,80))
         finally: fresh.close()
 
-def new_groq_case(path):
+def new_groq_case(path,fixture):
     from llm_router import db,route
     if os.environ.get("GITHUB_RUN_ATTEMPT")!="1" or not os.environ.get("GROQ_API_KEY"):
         raise SystemExit("Blocked outside approved first test or no key")
-    task="AI-CORPS-24-synthetic-news-20261206-groq-fixture-B"
+    task="AI-CORPS-24-synthetic-news-20261206-groq-fixture-"+fixture.upper()
+    prompt={"b":NEWS_PROMPT_B,"c":NEWS_PROMPT_C}[fixture]
     c=db(path)
-    r=route(c,"analysis",task,ELIGIBLE,prompt=NEWS_PROMPT_B,max_out=1150)
+    r=route(c,"analysis",task,ELIGIBLE,prompt=prompt,max_out=1450)
     rows=c.execute("SELECT model,status,inp,out,elapsed,headers FROM calls WHERE task=?",(task,)).fetchall()
     assert len(rows)==1
     model,status,inp,out,elapsed,meta=rows[0]
     detail=json.loads(meta)
-    print("SYNTH_GROQ_B "+json.dumps(dict(model=model,status=status,validation=detail.get("validation"),
+    print("SYNTH_GROQ_"+fixture.upper()+" "+json.dumps(dict(model=model,status=status,validation=detail.get("validation"),
           http=detail.get("http_status"),input=inp if status in {"ok","quality_fail"} else None,
           output=out if status in {"ok","quality_fail"} else None,seconds=elapsed,publication=False)))
     c.close()
@@ -196,9 +212,9 @@ def replay(path):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
-    p.add_argument("mode",choices=["general","analysis","replay","groq-b"])
+    p.add_argument("mode",choices=["general","analysis","replay","groq-b","groq-c"])
     p.add_argument("ledger")
     a=p.parse_args()
     if a.mode=="replay": replay(a.ledger)
-    elif a.mode=="groq-b": raise SystemExit(new_groq_case(a.ledger))
+    elif a.mode in {"groq-b","groq-c"}: raise SystemExit(new_groq_case(a.ledger,a.mode[-1]))
     else: raise SystemExit(live(a.mode,a.ledger))
