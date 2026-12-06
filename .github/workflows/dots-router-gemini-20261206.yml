@@ -1,0 +1,60 @@
+name: Dots Router automatic Gemini verification
+on:
+  push:
+    branches: ['test/dots-router-gemini-20261206']
+    paths: ['.github/workflows/dots-router-gemini-20261206.yml']
+permissions:
+  contents: read
+concurrency:
+  group: dots-router-gemini-20261206
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.run_attempt == 1 && !github.event.created && github.event.head_commit.message == 'AI-CORPS-24 run automatic Router to Gemini once'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install --disable-pip-version-check 'httpx==0.28.1'
+      - name: Router offline tests including automatic selection and no replay
+        run: python3 -m unittest discover -s scripts -p 'test_llm_router.py' -v
+      - name: One real request through the Router, no model specified in the request
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          PYTHONPATH=scripts python3 - <<'PY'
+          import json, os, tempfile
+          from pathlib import Path
+          from llm_router import db, route, MODELS
+          key=os.environ.get("GEMINI_API_KEY","")
+          if not key or key[-4:].lower() not in {"9ojw","90jw","8mgk","mqys"}:
+              raise SystemExit("BLOCKED_KEY_NOT_MATCHING_SHOWN_FREE_PROJECT")
+          task="AI-CORPS-24-dots-router-auto-20261206-01"
+          # Eligibility represents two independently smoke-verified free-tier candidates, not a requested model.
+          eligible={"openai/gpt-oss-20b","gemini-3.5-flash-lite"}
+          assert all("general" in MODELS[name]["tasks"] for name in eligible)
+          with tempfile.TemporaryDirectory() as tmp:
+              ledger=Path(tmp)/"router.sqlite"
+              c=db(ledger)
+              result=route(c,"general",task,eligible,max_out=64)
+              c.close()
+              c=db(ledger)
+              rows=c.execute("SELECT model,status,inp,out,elapsed,headers FROM calls WHERE task=?",(task,)).fetchall()
+              assert len(rows)==1
+              model,status,inp,out,elapsed,meta=rows[0]
+              headers=json.loads(meta)
+              # Test admission after reopening the same ledger without permitting a second network call.
+              def no_replay(*args):
+                  raise AssertionError("Replay is not allowed to touch transport")
+              replay=route(c,"general",task,eligible,no_replay,max_out=64) if status=="ok" else {"status":"not_replayed"}
+              print("DOTS_ROUTER "+json.dumps({"task":task,"task_type":"general","eligible":sorted(eligible),"model":model,
+                  "status":status,"http":headers.get("http_status"),"api_method":headers.get("api_method"),
+                  "input":inp if status=="ok" else None,"output":out if status=="ok" else None,"seconds":elapsed,
+                  "rows":len(rows),"same_task_after_reopening_ledger":replay["status"]}))
+              assert result=={"model":"gemini-3.5-flash-lite","status":"ok"}
+              assert headers.get("http_status")==200 and headers.get("api_method")=="generateContent"
+              assert replay=={"status":"waiting"} and c.execute("SELECT COUNT(*) FROM calls WHERE task=?",(task,)).fetchone()==(1,)
+              c.close()
+          PY
