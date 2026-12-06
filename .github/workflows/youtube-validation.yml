@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'scripts/youtube_pilot.py'
+      - 'scripts/youtube_cloud.py'
+      - '.github/workflows/youtube-cloud.yml'
       - 'scripts/test_youtube_pilot.py'
       - 'production/*.youtube.json'
       - '.github/workflows/youtube-validation.yml'
@@ -22,3 +24,5 @@ jobs:
         run: python3 -m unittest discover -s scripts -p 'test_youtube_pilot.py' -v
       - name: Preview metadata without OAuth or upload
         run: python3 scripts/youtube_pilot.py preview --metadata production/news-4f74d0be62886077.youtube.json
+      - name: Compile cloud uploader without secrets
+        run: python3 -m py_compile scripts/youtube_cloud.py

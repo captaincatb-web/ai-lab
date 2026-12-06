@@ -1,0 +1,52 @@
+name: AI LAB cloud private YouTube pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'production/youtube-cloud-approval.json'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ai-lab-youtube-private-pilot
+  cancel-in-progress: false
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify explicit approval and download fixed review artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -f production/youtube-cloud-approval.json
+          gh api repos/captaincatb-web/ai-lab/actions/artifacts/15972113940/zip > review.zip
+          python3 scripts/youtube_cloud.py prepare
+      - name: Install OAuth client dependencies
+        run: python3 -m pip install --disable-pip-version-check 'google-api-python-client==2.198.0' 'google-auth==2.56.2'
+      - name: Check authorization and target channel
+        env:
+          YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
+        run: python3 scripts/youtube_cloud.py check
+      - name: Reserve content ID permanently before API upload
+        id: reserve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          record=$(printf '{"status":"ATTEMPT_RESERVED","run_id":"%s","content_id":"news-4f74d0be62886077"}' "$GITHUB_RUN_ID" | base64 -w0)
+          gh api --method PUT repos/captaincatb-web/ai-lab/contents/production/receipts/news-4f74d0be62886077.json -f message='Reserve private upload; do not delete or retry' -f branch=main -f content="$record" --silent
+          echo 'reserved=true' >> "$GITHUB_OUTPUT"
+      - name: Upload private only once
+        env:
+          YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
+          UPLOAD_RESERVED: ${{ steps.reserve.outputs.reserved }}
+        run: python3 scripts/youtube_cloud.py upload
