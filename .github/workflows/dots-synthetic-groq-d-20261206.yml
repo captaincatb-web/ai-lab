@@ -1,0 +1,58 @@
+name: Dots Groq synthetic news fixture D
+on:
+  push:
+    branches: ['test/dots-synthetic-news-20261206']
+    paths: ['.github/workflows/dots-synthetic-groq-d-20261206.yml']
+permissions:
+  contents: read
+concurrency:
+  group: dots-news-groq-d-20261206
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.run_attempt == 1 && !github.event.created && github.event.head_commit.message == 'AI-CORPS-24 one new Groq fixture with source-owned facts'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install --disable-pip-version-check 'httpx==0.28.1' 'groq==1.7.0'
+      - name: Offline validation gate cases
+        run: |
+          PYTHONPATH=scripts python3 - <<'PY'
+          from synthetic_news_router import *
+          item=dict(summary="가상 전시관 예약 안내를 소개합니다", practical="가상 예약 안내를 먼저 확인해 보세요",
+                    caution="실제 기사가 아닌 가상의 안내입니다", hook="가상 전시관 소식을 살펴봅니다",
+                    cta="가상 전시 안내를 다시 확인하세요")
+          check=lambda x:check_news_reason(json.dumps(x,ensure_ascii=False),NEWS_PROMPT_D)
+          assert check(item)=="ok"
+          assert check({**item,"facts":["지어낸 사실을 넣었습니다"]})=="editor_fields"
+          assert check({**item,"summary":123})=="editor_field_type"
+          assert check({**item,"summary":"가상 예약은 123일입니다"})=="unexpected_digits"
+          assert check({**item,"summary":"가상 안내 https://example.com 확인하세요"})=="unsafe_markup"
+          assert check({**item,"hook":"English only"})=="shorts_shape"
+          doc=json.loads(assemble_d(json.dumps(item))[0])
+          assert doc["facts"]==list(FACTS_D)
+          assert [s["voice"] for s in doc["shorts"]["scenes"]]==list(FACTS_D)
+          print("GROQ_FIXTURE_D_OFFLINE assertions=8")
+          PY
+      - name: One new Groq request, no publication, no Gemini replay
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          ledger="$(mktemp -d)/pilot.sqlite"
+          python3 scripts/synthetic_news_router.py groq-d "$ledger"
+          PYTHONPATH=scripts python3 - "$ledger" <<'PY'
+          import sys
+          from llm_router import db,route
+          from synthetic_news_router import ELIGIBLE,NEWS_PROMPT_D
+          c=db(sys.argv[1])
+          task="AI-CORPS-24-synthetic-news-20261206-groq-fixture-D"
+          def forbidden(*_):
+              raise AssertionError("Replay reached transport")
+          assert route(c,"analysis",task,ELIGIBLE,forbidden,prompt=NEWS_PROMPT_D)=={"status":"waiting"}
+          assert c.execute("SELECT COUNT(*) FROM calls").fetchone()==(1,)
+          print("GROQ_D_REPLAY blocked=1 rows=1")
+          c.close()
+          PY
