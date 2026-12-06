@@ -1,0 +1,65 @@
+name: Daily source-reviewed queue rendering
+on:
+  push:
+    branches: ['test/daily-news-shorts-20261206']
+    paths: ['production/daily-queue/*.json', 'scripts/daily_queue.py', 'scripts/test_daily_queue.py', '.github/workflows/daily-queue-render.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ai-lab-daily-queue-render
+  cancel-in-progress: false
+jobs:
+  queue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Run queue validation tests
+        run: python3 -m unittest discover -s scripts -p 'test_daily_queue.py' -v
+      - name: Find exactly one new date-keyed queue file
+        id: candidate
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -eu
+          files=$(git diff --name-only --diff-filter=A "$BEFORE" "$AFTER" -- production/daily-queue/)
+          if [ -z "$files" ]; then echo 'ready=false' >> "$GITHUB_OUTPUT"; exit 0; fi
+          test "$(printf '%s\n' "$files" | wc -l)" -eq 1
+          printf '%s' "$files" | grep -Eq '^production/daily-queue/[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$'
+          echo "path=$files" >> "$GITHUB_OUTPUT"
+          echo 'ready=true' >> "$GITHUB_OUTPUT"
+      - name: Stage using current published news registry
+        if: steps.candidate.outputs.ready == 'true'
+        env:
+          QUEUE: ${{ steps.candidate.outputs.path }}
+        run: |
+          git fetch origin main
+          git show origin/main:content.js > content.js
+          git show origin/main:template.html > template.html
+          python3 scripts/daily_queue.py "$QUEUE" --out daily-candidate
+      - name: Install rendering tools
+        if: steps.candidate.outputs.ready == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-nanum
+          python3 -m pip install --disable-pip-version-check 'supertonic==1.2.2' 'Pillow==11.3.0' 'huggingface_hub==0.34.4'
+      - name: Fetch pinned public TTS model
+        if: steps.candidate.outputs.ready == 'true'
+        run: |
+          python3 - <<'PY'
+          from huggingface_hub import snapshot_download
+          snapshot_download(repo_id="supertone-oss-archive/supertonic-3",revision="aafc6e32416a594460b32413efc49d7fe4ce6d46",local_dir="tts-model")
+          PY
+      - name: Render candidate (no upload or publication)
+        if: steps.candidate.outputs.ready == 'true'
+        run: python3 scripts/render_daily_shorts.py daily-candidate --model-dir tts-model
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.candidate.outputs.ready == 'true'
+        with:
+          name: daily-source-reviewed-candidate
+          path: daily-candidate/
+          retention-days: 7
