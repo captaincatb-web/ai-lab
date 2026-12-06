@@ -63,6 +63,18 @@ def frame(s,i,n,t,seconds,prior,total,host,fixture=False,overlay=False):
         m.rectangle(SAFE,outline=(80,255,170,255),width=4)
         im=Image.alpha_composite(im.convert("RGBA"),mask).convert("RGB")
     return im
+
+def trim_edges(src,dst):
+    # Remove only leading/trailing silence, never interior pauses or words.
+    analysis=subprocess.run(["ffmpeg","-hide_banner","-i",str(src),"-af","silencedetect=n=-45dB:d=0.12","-f","null","-"],capture_output=True,text=True,check=True).stderr
+    starts=[float(x) for x in re.findall(r"silence_start:\s*([0-9.]+)",analysis)]
+    ends=[float(x) for x in re.findall(r"silence_end:\s*([0-9.]+)",analysis)]
+    length=duration(src)
+    begin=max(0,ends[0]-.10) if starts and ends and starts[0]<.03 else 0
+    end=min(length,starts[-1]+.12) if starts and ends and ends[-1]>=length-.06 else length
+    if end-begin<.5:raise ValueError("empty speech")
+    run("ffmpeg","-v","error","-y","-i",src,"-ss",f"{begin:.6f}","-t",f"{end-begin:.6f}","-c:a","pcm_s16le",dst)
+
 def main():
     p=argparse.ArgumentParser();p.add_argument("package",type=Path);p.add_argument("--model-dir",type=Path,required=True);p.add_argument("--voice",choices=["M1","F1"],default="M1");a=p.parse_args()
     doc=json.loads((a.package/"storyboard.json").read_text())
@@ -81,9 +93,9 @@ def main():
             if any(not isinstance(s[k],str) or not 1<=len(s[k])<=240 for k in ("title","subtitle","voice")):raise ValueError("scene")
             voice=s["voice"].replace("AI LAB","에이아이 랩").replace("NIST","니스트").replace("AI","에이아이")
             wav,_=engine.synthesize(text=voice,voice_style=style,lang="ko",speed=1.05)
-            path=root/f"{i}.wav";engine.save_audio(wav,str(path));dur=duration(path)
+            raw=root/f"{i}-raw.wav";path=root/f"{i}.wav";engine.save_audio(wav,str(raw));trim_edges(raw,path);dur=duration(path)
             if not .5<=dur<=25:raise ValueError("voice duration")
-            frames=math.ceil(max(float(s["seconds"]),dur+.25)*FPS)
+            frames=math.ceil(max(3.2,dur+.25)*FPS)
             times.append((dur,frames))
         total=sum(n for _,n in times)/FPS
         if not 10<=total<=60:raise ValueError("video duration")
@@ -92,7 +104,7 @@ def main():
             dur,count=times[i];seconds=count/FPS
             frame(s,i,len(scenes),seconds*.7,seconds,prior,total,host,fixture,True).save(a.package/f"safe-overlay-{i+1}.png")
             # Feed raw RGB directly instead of storing hundreds of frame PNGs.
-            cmd=["ffmpeg","-v","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","pipe:0","-i",str(root/f"{i}.wav"),"-af","apad,loudnorm=I=-16:TP=-1.5:LRA=11","-t",f"{seconds:.6f}","-c:v","libx264","-preset","ultrafast","-crf","23","-pix_fmt","yuv420p","-threads","2","-c:a","aac","-ar","48000","-ac","1",str(root/f"{i}.mp4")]
+            cmd=["ffmpeg","-v","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","pipe:0","-i",str(root/f"{i}.wav"),"-af","loudnorm=I=-18:TP=-2:LRA=11,alimiter=limit=0.75:level=false,apad","-t",f"{seconds:.6f}","-c:v","libx264","-preset","ultrafast","-crf","23","-pix_fmt","yuv420p","-threads","2","-c:a","aac","-ar","48000","-ac","1",str(root/f"{i}.mp4")]
             proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
             try:
                 for f in range(count):proc.stdin.write(frame(s,i,len(scenes),f/FPS,seconds,prior,total,host,fixture).tobytes())

@@ -2,7 +2,7 @@ name: Daily Shorts real source candidate
 on:
   push:
     branches: ['test/daily-news-shorts-20261206']
-    paths: ['production/daily-review/news-7dd96501f27b5a89/**', '.github/workflows/daily-real-candidate.yml']
+    paths: ['production/daily-review/news-7dd96501f27b5a89/**', '.github/workflows/daily-real-candidate.yml', 'scripts/render_daily_shorts.py', 'scripts/daily_content.py']
   workflow_dispatch:
 permissions:
   contents: read
