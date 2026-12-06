@@ -1,0 +1,67 @@
+name: AI LAB news draft pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/news-pilot.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ai-lab-news-pilot
+  cancel-in-progress: false
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Install tested SDK
+        run: python3 -m pip install --disable-pip-version-check 'groq==1.7.0'
+      - name: Generate one review-only article
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os, json, sys
+          from groq import Groq, APIStatusError
+          key = os.environ.get("GROQ_API_KEY","")
+          if not key: sys.exit("Missing API secret")
+          facts = {
+              "source": "https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/",
+              "announced": "2026-12-02",
+              "facts": [
+                  "OpenAI announced wider availability of its proactive personal assistants called dots to ChatGPT Plus users worldwide, subject to availability.",
+                  "Dots can take on ongoing responsibilities, learn preferences and look for opportunities to help proactively.",
+                  "Official examples include monitoring price drops and preparing refund requests after approval, checking scheduling conflicts, and looking for apartments that match preferences.",
+                  "Access varies by eligible account and region; check the product interface. Some actions need user approval."
+              ]
+          }
+          try:
+              res = Groq(api_key=key,max_retries=0,timeout=45).chat.completions.create(
+                  model="openai/gpt-oss-120b", reasoning_effort="low",
+                  max_completion_tokens=1200, temperature=0.2,
+                  response_format={"type":"json_object"},
+                  messages=[
+                    {"role":"system","content":"Write an original concise Korean technology news draft using only the supplied verified facts. Return JSON with exactly title, summary, facts (array of exactly 3 short strings), practical (one paragraph clearly framed as suggestion), caution (one paragraph). No invented claims, quotations, pricing, region specifics, or links. Do not imply actions are already automated. All strings plain text. This draft is for review."},
+                    {"role":"user","content":json.dumps(facts,ensure_ascii=False)}
+                  ])
+          except APIStatusError as e:
+              sys.exit("API status: "+str(e.status_code))
+          except Exception:
+              sys.exit("API request failed")
+          try:
+              c=res.choices[0]
+              assert c.finish_reason=="stop"
+              d=json.loads(c.message.content)
+              assert set(d)=={"title","summary","facts","practical","caution"}
+              assert all(isinstance(d[k],str) and 0<len(d[k])<=500 for k in ("title","summary","practical","caution"))
+              assert isinstance(d["facts"],list) and len(d["facts"])==3
+              assert all(isinstance(x,str) and 0<len(x)<=300 for x in d["facts"])
+              serialized=json.dumps(d,ensure_ascii=False,separators=(",",":"))
+              assert key not in serialized
+          except Exception:
+              sys.exit("Draft schema failed")
+          print("DRAFT_REVIEW_JSON "+serialized)
+          print("NEWS_DRAFT_PASS HTTP 200 total_tokens="+str(res.usage.total_tokens))
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:
+              f.write("One review-only draft generated. Not automatically published. See run log.\n")
+          PY
