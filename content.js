@@ -52,6 +52,82 @@ const cover=`<svg viewBox="0 0 280 150" fill="none" aria-hidden="true"><rect x="
 const hubs=[["news", "AI 뉴스", "NEWS", "최신 소식과 공식 발표", "정기 뉴스 수집은 아직 연결하지 않았습니다. 공식 발표를 확인할 수 있는 출처를 먼저 제공합니다.", [["공식 업데이트", "OpenAI 뉴스", "제품·연구 발표 원문", "https://openai.com/news/"], ["공식 업데이트", "Google AI Blog", "AI 연구 및 제품 소식", "https://blog.google/technology/ai/"], ["공식 업데이트", "Anthropic 뉴스", "제품과 연구 소식", "https://www.anthropic.com/news"]]], ["tools", "AI 도구", "TOOLS", "무료 API 및 유용한 도구", "무료 제공 여부와 계정별 한도는 각 공식 문서에서 확인하세요.", [["무료 API 가이드", "무료 LLM API로 첫 AI 자동화 시작하기", "Groq 및 Gemini 연결의 시작점", "#guide/free-llm-api"], ["공식 자료", "Groq API", "모델·요금·사용 한도", "https://console.groq.com/docs/rate-limits"], ["공식 자료", "Gemini API", "모델별 요금과 무료 등급", "https://ai.google.dev/gemini-api/docs/pricing"]]], ["automation", "업무 자동화", "AUTO", "대시보드·에이전트·MCP", "작은 업무부터 실험하고 실제 결과로 검증합니다.", [["실전 가이드", "로컬 HTML 대시보드, 작게 시작하기", "KPI와 필터부터 구현", "#guide/static-dashboard"], ["실전 가이드","AI 사단 만들기 — Notion으로 시작하는 멀티 AI 협업 시스템","업무분장·공용 DB·정기 운영","#guide/agent-workflow"], ["외부 참고 프로젝트", "Excel Search MCP", "msaltnet의 로컬 Excel 검색 MCP 프로젝트", "https://github.com/msaltnet/excel-search-mcp"]]], ["projects", "프로젝트", "BUILD", "직접 만드는 서비스와 공개 프로젝트", "현재 운영 중인 사이트와 시범 개발 프로젝트를 구분합니다.", [["시범 개발", "AI LAB", "지금 보고 있는 기술 지식 플랫폼. 정적 HTML v0.5", "#home"], ["구축 중","AI 사단 만들기","실전 업무분장과 일일·주간 개선 체계","#guide/agent-workflow"]]], ["devlog", "개발일지", "LOG", "개발 과정과 실제 구현 기록", "완료된 구현과 아직 검증하지 않은 기능을 구분합니다.", [["2026.12.06 · v0.5", "공개 콘텐츠 분리", "공개용 자료 중심으로 구성 및 업데이트 구조 개선", "#about"], ["2026.12.06 · v0.1", "첫 정적 웹사이트 구현", "검색·필터·상세 가이드 및 모바일 화면 구축", "#guides"]]], ["resources", "자료실", "LIBRARY", "코드·프롬프트·공식 문서", "직접 작성한 자료와 외부 참고 자료를 구분해 제공합니다.", [["자체 예제", "Python 무료 LLM API 코드", "가이드 본문에 복사 가능한 예제 수록", "#guide/free-llm-api"], ["외부 참고", "무료 LLM API 목록", "커뮤니티 관리 무료 모델 목록", "https://github.com/mnfst/awesome-free-llm-apis"]]]];
 
 const newsArticles=[
+{
+  "id": "news-b29cd02dde08de01",
+  "title": "업무용 챗GPT, 대형 추론 모델 요청 3.5배",
+  "summary": "오픈AI가 업무용 챗GPT에서 대형 추론 모델 요청이 전체 모델 요청보다 빠르게 늘었다고 밝혔습니다.",
+  "published": "2026.12.08",
+  "announced": "2026.12.02",
+  "source": "https://openai.com/index/the-demand-for-frontier-intelligence/",
+  "sourceName": "OpenAI 경제연구팀",
+  "facts": [
+    "오픈AI는 2026년 4월 20일부터 11월 22일까지 챗GPT 비즈니스와 엔터프라이즈 사용자의 요청을 분석했습니다.",
+    "이 기간 활성 사용자 한 명당 주간 대형 추론 모델 요청은 3.5배, 전체 모델 요청은 1.4배로 늘었습니다.",
+    "엔지니어링과 정보기술 분야 사용자는 행정이나 영업 등 다른 분야 사용자보다 대형 추론 모델을 더 자주 사용했습니다."
+  ],
+  "practical": "복잡한 업무에 추론 모델을 시험해 보고 시간과 결과 품질은 따로 기록해 보세요.",
+  "caution": "업무용 챗지피티 표본의 요청 집계이며 생산성 개선이나 전체 시장을 뜻하지 않습니다.",
+  "deepDive": [
+    {
+      "kind": "background",
+      "heading": "업무에서 추론 모델을 얼마나 쓸까",
+      "body": "오픈AI는 챗GPT 비즈니스와 엔터프라이즈 사용자를 대상으로 모델이 바뀌는 동안 대형 추론 모델 사용이 어떻게 달라졌는지 조사했습니다.",
+      "refs": [
+        1
+      ]
+    },
+    {
+      "kind": "concept",
+      "heading": "대형 추론 모델의 범위",
+      "body": "보고서에서 대형 추론 모델은 더 어려운 문제를 오래 검토하도록 설계된 일부 모델을 뜻합니다. 즉시 응답형이나 소형 모델을 모두 합한 지표가 아닙니다.",
+      "refs": [
+        1
+      ]
+    },
+    {
+      "kind": "comparison",
+      "heading": "활성 사용자당 요청 증가 비교",
+      "body": "4월 20일부터 11월 22일까지 같은 표본에서 활성 사용자 한 명이 주간에 보낸 대형 추론 모델 요청은 3.5배, 전체 모델 요청은 1.4배로 늘었습니다.",
+      "refs": [
+        1
+      ]
+    },
+    {
+      "kind": "meaning",
+      "heading": "어떤 업무에 먼저 시험해 볼까",
+      "body": "기술 분야에서 사용 빈도가 더 높았다는 결과는 여러 조건을 검토하는 업무부터 시험해 볼 단서입니다. 실제 적용 시에는 소요 시간과 답변 품질을 별도로 비교해 보세요.",
+      "refs": [
+        1
+      ]
+    },
+    {
+      "kind": "limitations",
+      "heading": "요청량과 생산성은 다르다",
+      "body": "보고서는 사용 패턴을 관찰한 자료입니다. 요청 횟수가 늘었다고 업무 성과까지 좋아졌거나 더 나은 모델이 사용량 증가를 일으켰다고 결론 내릴 수는 없습니다.",
+      "refs": [
+        1
+      ]
+    }
+  ],
+  "references": [
+    {
+      "name": "OpenAI 경제연구팀 공식 원문",
+      "url": "https://openai.com/index/the-demand-for-frontier-intelligence/"
+    }
+  ],
+  "metrics": [
+    {
+      "label": "대형 추론 모델 요청",
+      "value": "3.5배",
+      "note": "활성 업무용 사용자당 주간 요청"
+    },
+    {
+      "label": "전체 모델 요청",
+      "value": "1.4배",
+      "note": "같은 기간 같은 표본의 비교"
+    }
+  ]
+},
   {
     "id": "news-8914fd3ef0b5b92c",
     "title": "제미나이 4 라이브, 첫 음성까지 0.39초",
