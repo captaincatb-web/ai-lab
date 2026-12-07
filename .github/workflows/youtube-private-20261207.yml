@@ -1,0 +1,126 @@
+name: AI LAB 2026-12-07 approved private upload
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/youtube-private-20261207.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ai-lab-youtube-private-pilot
+  cancel-in-progress: false
+jobs:
+  upload:
+    if: github.repository == 'captaincatb-web/ai-lab' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && github.event.head_commit.message == 'Run one approved private upload for 2026-12-07'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify exact Dec 7 QA candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(TZ=Asia/Seoul date +%F)" = 2026-12-07
+          gh api repos/captaincatb-web/ai-lab/actions/artifacts/16027553139/zip > review.zip
+          echo '26141bd5d6bdeb055f2c6fc371fd0587c6473caed07a46c8b898e97e8457010f  review.zip' | sha256sum -c -
+          python3 - <<'PY'
+          import pathlib, zipfile
+          cid = 'news-8914fd3ef0b5b92c'
+          with zipfile.ZipFile('review.zip') as archive:
+              for name, cap in [(cid + '.mp4', 10_000_000), ('youtube.json', 10_000)]:
+                  files = [f for f in archive.infolist() if f.filename == name]
+                  if len(files) != 1 or not 0 < files[0].file_size <= cap:
+                      raise SystemExit('Invalid candidate archive')
+                  pathlib.Path(name).write_bytes(archive.read(files[0]))
+          PY
+          echo '5fb0e1edb514e6e84364005019af4e76c825d1d691c0963b5ea429cd7477a234  news-8914fd3ef0b5b92c.mp4' | sha256sum -c -
+          rm review.zip
+      - name: Install existing OAuth client versions
+        run: python3 -m pip install --disable-pip-version-check 'google-api-python-client==2.198.0' 'google-auth==2.56.2'
+      - name: Verify channel, metadata and no duplicate daily upload
+        env:
+          YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
+        run: |
+          python3 - <<'PY'
+          from datetime import datetime
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+          import sys
+          sys.path.insert(0, "scripts")
+          from youtube_cloud import authenticate, CHANNEL
+          from youtube_pilot import load_metadata
+          try:
+              m = load_metadata(Path("youtube.json"))
+              if m["content_id"] != "news-8914fd3ef0b5b92c": raise ValueError()
+              api = authenticate()
+              channels = api.channels().list(part="contentDetails", mine=True).execute(num_retries=0)["items"]
+              if len(channels) != 1 or channels[0]["id"] != CHANNEL: raise ValueError()
+              uploads = channels[0]["contentDetails"]["relatedPlaylists"]["uploads"]
+              page = None
+              kst = ZoneInfo("Asia/Seoul")
+              for _ in range(4):
+                  listing = api.playlistItems().list(part="snippet,contentDetails,status", playlistId=uploads, maxResults=50, pageToken=page).execute(num_retries=0)
+                  for item in listing["items"]:
+                      sn, details = item["snippet"], item["contentDetails"]
+                      for stamp in (sn["publishedAt"], details.get("videoPublishedAt")):
+                          if stamp and datetime.fromisoformat(stamp.replace("Z","+00:00")).astimezone(kst).date().isoformat() >= "2026-12-07":
+                              raise SystemExit("STOP: channel already has a same-day video")
+                      if sn["title"] == m["title"] or m["content_id"] in sn.get("description","") or m["source"].rstrip("/") in sn.get("description",""):
+                          raise SystemExit("STOP: matching content already exists")
+                  page = listing.get("nextPageToken")
+                  if not page: break
+              if page: raise SystemExit("STOP: channel duplicate search incomplete")
+              print("TARGET_CHANNEL_AND_NO_DUPLICATE_VERIFIED")
+          except Exception as exc:
+              raise SystemExit("CHANNEL_OR_DUPLICATE_CHECK_STOP " + type(exc).__name__) from None
+          PY
+      - name: Reserve exact content before upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(TZ=Asia/Seoul date +%F)" = 2026-12-07
+          record=$(printf '{"status":"ATTEMPT_RESERVED","run_id":"%s","content_id":"news-8914fd3ef0b5b92c","privacy":"private"}' "$GITHUB_RUN_ID" | base64 -w0)
+          gh api --method PUT repos/captaincatb-web/ai-lab/contents/production/receipts/news-8914fd3ef0b5b92c.json -f message='Reserve Dec 7 private upload; do not retry' -f branch=main -f content="$record" --silent
+      - name: Upload once and verify actual private visibility
+        env:
+          YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          from pathlib import Path
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          from googleapiclient.http import MediaFileUpload
+          sys.path.insert(0,"scripts")
+          from youtube_cloud import authenticate, CHANNEL
+          from youtube_pilot import load_metadata, payload, sha256
+          try:
+              cid = "news-8914fd3ef0b5b92c"
+              p = Path(cid + ".mp4")
+              m = load_metadata(Path("youtube.json"))
+              if m["content_id"] != cid or sha256(p) != "5fb0e1edb514e6e84364005019af4e76c825d1d691c0963b5ea429cd7477a234":
+                  raise ValueError()
+              if datetime.now(ZoneInfo("Asia/Seoul")).date().isoformat() != "2026-12-07":
+                  raise ValueError()
+              body = payload(m)
+              body["snippet"]["description"] += "\n\n제작 ID: " + cid
+              api = authenticate()
+              res = api.videos().insert(part="snippet,status", body=body, notifySubscribers=False, media_body=MediaFileUpload(str(p), mimetype="video/mp4", resumable=False)).execute(num_retries=0)
+              vid = res.get("id", "")
+              if not re.fullmatch(r"[A-Za-z0-9_-]{11}", vid) or res.get("status",{}).get("privacyStatus") != "private":
+                  raise ValueError()
+              print("YOUTUBE_UPLOAD_RETURNED_PRIVATE", flush=True)
+              rows = api.videos().list(part="snippet,status", id=vid).execute(num_retries=0)["items"]
+              if len(rows) != 1 or rows[0]["snippet"]["channelId"] != CHANNEL or rows[0]["snippet"]["title"] != m["title"] or rows[0]["status"]["privacyStatus"] != "private":
+                  raise ValueError()
+              print("YOUTUBE_PRIVATE_VERIFIED", flush=True)
+          except Exception as exc:
+              raise SystemExit("UPLOAD_UNCERTAIN_DO_NOT_RETRY " + type(exc).__name__) from None
+          PY
