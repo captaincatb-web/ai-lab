@@ -17,9 +17,11 @@ class ReceiptStore:
         if repo!=REPO:raise ValueError("repository mismatch")
         self.repo=repo
     def _put(self,cid,record,sha=None):
-        if not re.fullmatch(r"news-[a-f0-9]{16}",cid):raise ValueError("invalid ID")
+        if re.fullmatch(r"news-[a-f0-9]{16}",cid): path=f"production/receipts/{cid}.json"
+        elif re.fullmatch(r"day-[0-9]{4}-[0-9]{2}-[0-9]{2}",cid): path=f"production/private-upload-days/{cid}.json"
+        else: raise ValueError("invalid reservation key")
         encoded=base64.b64encode(json.dumps(record,ensure_ascii=False).encode()).decode()
-        cmd=["gh","api","--method","PUT",f"repos/{self.repo}/contents/production/receipts/{cid}.json",
+        cmd=["gh","api","--method","PUT",f"repos/{self.repo}/contents/{path}",
              "-f","message=Daily private upload receipt: "+record["status"],"-f","branch=main","-f","content="+encoded]
         if sha:cmd+=["-f","sha="+sha]
         result=subprocess.run(cmd,check=True,capture_output=True,text=True)
@@ -52,13 +54,16 @@ def target_and_no_duplicate(api,metadata,day):
 
 def private_readback(api,vid,metadata):
     rows=api.videos().list(part="snippet,status",id=vid).execute(num_retries=0)["items"]
-    return len(rows)==1 and rows[0].get("id")==vid and rows[0]["snippet"]["channelId"]==CHANNEL and rows[0]["snippet"]["title"]==metadata["title"] and rows[0]["status"]["privacyStatus"]=="private"
+    return len(rows)==1 and rows[0].get("id")==vid and rows[0]["snippet"]["channelId"]==CHANNEL and rows[0]["snippet"]["title"]==metadata["title"] and rows[0]["status"]["privacyStatus"]=="private" and rows[0]["status"].get("uploadStatus") not in {"failed","rejected","deleted"}
 
-def send_once(info,metadata,media,reserve,send,finish,run_id,readback=None):
+def send_once(info,metadata,media,reserve,send,finish,run_id,readback=None,*,reserve_day=None,day=None):
     if info.get("privacy")!="private" or metadata.get("privacyStatus")!="private":raise ValueError("private only")
     cid=info["id"]
     if cid!=metadata["content_id"]:raise ValueError("content ID mismatch")
     record={"status":"ATTEMPT_RESERVED","content_id":cid,"run_id":run_id,"video_sha256":info["video_sha256"]}
+    if reserve_day is not None:
+        if not day or not reserve_day("day-"+day.isoformat(),dict(record,date_kst=day.isoformat())):
+            raise ValueError("daily reservation not established")
     receipt=reserve(cid,record)
     if not receipt:raise ValueError("reservation not established")
     response=send(metadata,media)
@@ -94,7 +99,7 @@ def live(package,approval_path):
         body["snippet"]["description"]+="\n\n제작 ID: "+info["id"]
         return api.videos().insert(part="snippet,status",body=body,notifySubscribers=False,
             media_body=MediaFileUpload(str(p),mimetype="video/mp4",resumable=False)).execute(num_retries=0)
-    return send_once(info,meta,video,store.reserve,send,store.finish,os.environ["GITHUB_RUN_ID"],readback=lambda vid,m: private_readback(api,vid,m))
+    return send_once(info,meta,video,store.reserve,send,store.finish,os.environ["GITHUB_RUN_ID"],readback=lambda vid,m: private_readback(api,vid,m),reserve_day=store.reserve,day=day)
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("package",type=Path);p.add_argument("approval",type=Path)
     p.add_argument("--upload-private",action="store_true");a=p.parse_args()

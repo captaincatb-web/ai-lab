@@ -1,7 +1,9 @@
-import unittest
+import unittest,json,tempfile
 from pathlib import Path
 from datetime import date
 from unittest.mock import Mock
+from daily_upload_preflight import preflight
+from youtube_pilot import sha256
 from daily_private_upload import send_once,target_and_no_duplicate,private_readback,CHANNEL
 
 INFO={"id":"news-0123456789abcdef","privacy":"private","video_sha256":"a"*64}
@@ -69,4 +71,47 @@ class UploadTests(unittest.TestCase):
         row={"id":GOOD["id"],"snippet":{"channelId":CHANNEL,"title":"title"},"status":{"privacyStatus":"unlisted"}}
         api.videos.return_value.list.return_value.execute.return_value={"items":[row]}
         self.assertFalse(private_readback(api,GOOD["id"],dict(META,title="title")))
+    def test_shared_day_reservation_blocks_second_content(self):
+        day=date(2026,12,8)
+        def attempt(info,meta):
+            return send_once(info,meta,Path("test.mp4"),self.reserve,self.send,self.finish,"1",
+                             reserve_day=self.reserve,day=day)
+        attempt(INFO,META)
+        cid="news-ffffffffffffffff"
+        with self.assertRaisesRegex(RuntimeError,"duplicate"):
+            attempt(dict(INFO,id=cid),dict(META,content_id=cid))
+        self.assertEqual(len(self.calls),1)
+        self.assertNotIn(cid,self.records)
+    def test_private_failed_processing_is_not_verified(self):
+        api=Mock()
+        row={"id":GOOD["id"],"snippet":{"channelId":CHANNEL,"title":"title"},
+             "status":{"privacyStatus":"private","uploadStatus":"failed"}}
+        api.videos.return_value.list.return_value.execute.return_value={"items":[row]}
+        self.assertFalse(private_readback(api,GOOD["id"],dict(META,title="title")))
+    def test_preflight_binds_media_qa_and_blocks_failed_gate(self):
+        cid=INFO["id"]
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            def write(name,data):
+                (root/name).write_text(json.dumps(data))
+            source="https://openai.com/news"
+            write("youtube.json",dict(META,title="Shorts",description=source,source=source,tags=[],categoryId="28",
+                                      selfDeclaredMadeForKids=False,containsSyntheticMedia=True))
+            write("review.json",dict(fixture=False,status="REVIEW_REQUIRED",id=cid))
+            write("render-report.json",dict(fixture=False,id=cid,audio="supertonic-3"))
+            write("article.json",dict(published="2026.12.08"))
+            write("storyboard.json",dict(id=cid,scenes=[{}]*5))
+            write(cid+".mp4","mock media")
+            qa=dict(status="TECHNICAL_PASS",publish=False,narration_text_match=True,scene_count=5)
+            write("media-qa.json",qa)
+            def approve():
+                hashes={p.name:sha256(p) for p in root.iterdir() if p.name!="approval.json"}
+                write("approval.json",dict(content_id=cid,channel_id=CHANNEL,privacy="private",semantic_review=True,
+                                           visual_audio_review=True,approved=True,sha256=hashes))
+            approve()
+            self.assertEqual(preflight(root,root/"approval.json",CHANNEL)["status"],"PREFLIGHT_ONLY")
+            write("media-qa.json",dict(qa,status="FAIL"))
+            with self.assertRaisesRegex(ValueError,"digest"):preflight(root,root/"approval.json",CHANNEL)
+            approve()
+            with self.assertRaisesRegex(ValueError,"technical media"):preflight(root,root/"approval.json",CHANNEL)
 if __name__=="__main__":unittest.main()

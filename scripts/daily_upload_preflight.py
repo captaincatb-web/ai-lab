@@ -15,10 +15,16 @@ def preflight(package,approval_path,expected_channel):
     approved=json.loads(approval_path.read_text())
     required={"content_id","channel_id","privacy","semantic_review","visual_audio_review","approved","sha256"}
     if set(approved)!=required or approved["content_id"]!=cid or approved["channel_id"]!=expected_channel or approved["privacy"]!="private" or any(approved[k] is not True for k in ("semantic_review","visual_audio_review","approved")):raise ValueError("approval mismatch")
-    paths=["article.json","youtube.json","storyboard.json","review.json","render-report.json",video.name]
+    paths=["article.json","youtube.json","storyboard.json","review.json","render-report.json","media-qa.json",video.name]
     if approved["sha256"]!={p:sha256(package/p) for p in paths}:raise ValueError("digest mismatch")
     render=json.loads((package/"render-report.json").read_text())
     if render.get("id")!=cid or render.get("fixture") is not False or render.get("audio")!="supertonic-3":raise ValueError("audio/render review missing")
+    media=json.loads((package/"media-qa.json").read_text(encoding="utf-8"))
+    storyboard=json.loads((package/"storyboard.json").read_text(encoding="utf-8"))
+    if (media.get("status")!="TECHNICAL_PASS" or media.get("publish") is not False
+        or media.get("narration_text_match") is not True or storyboard.get("id")!=cid
+        or media.get("scene_count")!=len(storyboard.get("scenes",[])) or media.get("scene_count")!=5):
+        raise ValueError("technical media review missing")
     return {"id":cid,"channel":expected_channel,"privacy":"private","video_sha256":sha256(video),"status":"PREFLIGHT_ONLY"}
 
 def upload(*args,**kwargs):
