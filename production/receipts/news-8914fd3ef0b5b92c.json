@@ -1,1 +1,7 @@
-{"status":"ATTEMPT_RESERVED","run_id":"47759997563","content_id":"news-8914fd3ef0b5b92c","privacy":"private"}
+{
+  "status": "UPLOAD_VERIFIED",
+  "run_id": "47759997563",
+  "content_id": "news-8914fd3ef0b5b92c",
+  "privacy": "private",
+  "verified_at": "2026-12-07T05:57:00.5477138Z"
+}
