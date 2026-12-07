@@ -13,7 +13,7 @@ FIELDS={"summary","practical","caution","hook","cta"}
 def model_for(kind): return MODELS[kind]
 def save(p,v): p.write_text(json.dumps(v,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
 def load(p): return json.loads(p.read_text(encoding="utf-8"))
-def validate_locked(s):
+def validate_locked(s, *, allow_published=False):
     if set(s)!={"url","publisher","date","title","summary","facts","evidence","fixture"}:raise ValueError("source schema")
     if canonical(s["url"])!=s["url"]:raise ValueError("canonical URL")
     parse_date(s["date"])
@@ -22,7 +22,7 @@ def validate_locked(s):
     if not isinstance(s["facts"],list) or not isinstance(s["evidence"],list) or len(s["facts"])!=3 or len(s["evidence"])!=3:raise ValueError("three facts and evidence required")
     if len(set(s["evidence"]))!=3 or any(not isinstance(q,str) or len(q)<8 or q not in s["summary"] for q in s["evidence"]):raise ValueError("evidence missing from source")
     if any(not isinstance(f,str) or not 8<=len(f)<=95 or len(re.findall(r"[가-힣]",f))<8 for f in s["facts"]):raise ValueError("fact format")
-    if not s["fixture"] and s["url"] in published_urls():raise ValueError("duplicate URL")
+    if not allow_published and not s["fixture"] and s["url"] in published_urls():raise ValueError("duplicate URL")
     return s
 def editor_prompt(s):
     s=validate_locked(s)
@@ -30,8 +30,8 @@ def editor_prompt(s):
             "새 사실이나 숫자, 링크, HTML을 추가하지 말 것. JSON 키는 summary, practical, caution, hook, cta만 허용. "
             "각 값은 한글 여덟 글자 이상, 65자 이하. practical은 제안으로 표시. 사실 목록과 장면은 코드가 조립한다.\n"
             +json.dumps({"title":s["title"],"facts":s["facts"],"fixture":s["fixture"]},ensure_ascii=False))
-def assemble(s,e):
-    validate_locked(s)
+def assemble(s,e, *, allow_published=False):
+    validate_locked(s, allow_published=allow_published)
     if not isinstance(e,dict) or set(e)-{"presentation","editorial_review","deep_dive"}!=FIELDS:raise ValueError("editor fields")
     if "presentation" in e:check_presentation(s,e["presentation"])
     if "editorial_review" in e:check_review(e["editorial_review"])
@@ -43,11 +43,12 @@ def assemble(s,e):
     scenes=[{"caption":f,"voice":f,"visual":"핵심 정보 강조"} for f in s["facts"]]
     d={"title":s["title"],"summary":e["summary"],"facts":list(s["facts"]),"practical":e["practical"],"caution":e["caution"],"shorts":{"hook":e["hook"],"scenes":scenes,"cta":e["cta"]}}
     return validate(d)
-def stage(s,e,out,kind="general",day=None):
-    draft=assemble(s,e)
+def stage(s,e,out,kind="general",day=None, *, render_existing=False):
+    if render_existing and (day is None or s.get("fixture") is not False):
+        raise ValueError("render-existing requires an exact reviewed date")
+    draft=assemble(s,e,allow_published=render_existing)
     day=day or dt.datetime.now(ZoneInfo("Asia/Seoul")).strftime("%Y.%m.%d")
     cid="news-"+hashlib.sha256(s["url"].encode()).hexdigest()[:16]
-    out.mkdir(parents=True,exist_ok=False)
     article={"id":cid,"title":draft["title"],"summary":draft["summary"],"published":day,"announced":parse_date(s["date"]).strftime("%Y.%m.%d"),"source":s["url"],"sourceName":s["publisher"],"facts":draft["facts"],"practical":draft["practical"],"caution":draft["caution"]}
     if "deep_dive" in e:article["deepDive"]=check_deep_dive(e["deep_dive"])
     scenes=[{"seconds":5,"title":draft["title"],"subtitle":e["hook"],"voice":e["hook"]}]
@@ -58,12 +59,22 @@ def stage(s,e,out,kind="general",day=None):
     storyboard={"id":cid,"status":"fixture" if s["fixture"] else "candidate","source":s["url"],"aspect_ratio":"9:16","duration_seconds":sum(a["seconds"] for a in scenes),"scenes":scenes}
     meta={"content_id":cid,"title":draft["title"][:89]+" #Shorts","description":draft["summary"]+"\n\n공식 출처: "+s["url"]+"\nAI 음성 및 자체 그래픽으로 제작한 뉴스 설명 영상입니다.","tags":["AI LAB","AI 뉴스"],"categoryId":"28","privacyStatus":"private","selfDeclaredMadeForKids":False,"containsSyntheticMedia":True,"source":s["url"]}
     report={"id":cid,"status":"FIXTURE_NOT_FOR_PUBLISH" if s["fixture"] else "REVIEW_REQUIRED","fixture":s["fixture"],"model_candidate":model_for(kind),"editor_origin":"supplied_reviewed_editor_no_live_api","facts_locked":True,"evidence":s["evidence"],"semantic_fact_review":False,"editorial_review":e.get("editorial_review"),"publish":False}
-    for name,v in (("article.json",article),("storyboard.json",storyboard),("youtube.json",meta),("review.json",report)):save(out/name,v)
     text=(ROOT/"content.js").read_text(encoding="utf-8")
     m=re.search(r"(const newsArticles\s*=\s*)(\[.*?\])(;(\s*)const newsHub)",text,re.S)
     if not m:raise ValueError("website registry")
     rows=json.loads(m[2])
-    if any(x["id"]==cid or x["source"]==s["url"] for x in rows):raise ValueError("duplicate article")
+    matches=[row for row in rows if row["id"]==cid or canonical(row["source"])==s["url"]]
+    if render_existing:
+        keys=("id","published","announced","sourceName","title","facts")
+        if len(matches)!=1 or canonical(matches[0]["source"])!=s["url"] or any(matches[0].get(k)!=article[k] for k in keys):
+            raise ValueError("existing article is not an exact date/source/fact match")
+        report["site_candidate"]=False
+    elif matches:
+        raise ValueError("duplicate article")
+    payloads=(("article.json",article),("storyboard.json",storyboard),("youtube.json",meta),("review.json",report))
+    out.mkdir(parents=True,exist_ok=False)
+    for name,v in payloads:save(out/name,v)
+    if render_existing:return report
     rows.insert(0,article)
     encoded=json.dumps(rows,ensure_ascii=False,indent=2).replace("<",r"\u003c").replace(">",r"\u003e").replace("&",r"\u0026")
     changed=text[:m.start(2)]+encoded+text[m.end(2):]

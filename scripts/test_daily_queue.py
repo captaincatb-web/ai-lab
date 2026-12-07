@@ -1,6 +1,7 @@
 import datetime as dt,json,tempfile,unittest
 from pathlib import Path
-from daily_content import FIXTURE,EDITOR
+from daily_content import FIXTURE,EDITOR,stage
+from unittest.mock import patch
 from daily_queue import load_queue
 from daily_editorial_quality import REVIEW_CHECKS
 class QueueTests(unittest.TestCase):
@@ -32,4 +33,38 @@ class QueueTests(unittest.TestCase):
     def test_stale_source(self):
         self.doc["source"]["date"]="2026-11-01T00:00:00Z";self.write()
         with self.assertRaises(ValueError):load_queue(self.p,self.now)
+    def existing_case(self,changes=None,duplicate=False):
+        root=self.p.parent
+        self.write()
+        d,_=load_queue(self.p,self.now)
+        with patch("daily_content.ROOT",root),patch("daily_content.published_urls",return_value=set()):
+            (root/"content.js").write_text("const newsArticles = []; const newsHub = {};")
+            (root/"template.html").write_text("/*__CONTENT_BLOCK__*/")
+            original=root/"original"
+            stage(d["source"],d["editor"],original,day="2026.12.06")
+        row=json.loads((original/"article.json").read_text())
+        row.update(changes or {})
+        rows=[row,row] if duplicate else [row]
+        (root/"content.js").write_text("const newsArticles = "+json.dumps(rows)+"; const newsHub = {};")
+        return root,d
+    def test_render_existing_does_not_create_site_files(self):
+        root,d=self.existing_case()
+        out=root/"render"
+        with patch("daily_content.ROOT",root):
+            result=stage(d["source"],d["editor"],out,day="2026.12.06",render_existing=True)
+        self.assertFalse(result["publish"])
+        self.assertTrue((out/"youtube.json").is_file())
+        self.assertFalse((out/"site").exists())
+    def test_render_existing_rejects_wrong_date_facts_or_duplicate(self):
+        for i,(changes,duplicate) in enumerate((({"published":"2026.12.05"},False),({"facts":["다른 사실"]},False),({},True))):
+            with self.subTest(i=i):
+                root,d=self.existing_case(changes,duplicate)
+                with patch("daily_content.ROOT",root),self.assertRaisesRegex(ValueError,"exact"):
+                    stage(d["source"],d["editor"],root/"render",day="2026.12.06",render_existing=True)
+                import shutil
+                shutil.rmtree(root/"original")
+    def test_regular_staging_still_blocks_duplicate(self):
+        root,d=self.existing_case()
+        with patch("daily_content.ROOT",root),patch("daily_content.published_urls",return_value={d["source"]["url"]}),self.assertRaisesRegex(ValueError,"duplicate"):
+            stage(d["source"],d["editor"],root/"render",day="2026.12.06")
 if __name__=="__main__":unittest.main()

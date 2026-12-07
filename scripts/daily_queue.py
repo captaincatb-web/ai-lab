@@ -28,9 +28,9 @@ def load_queue(path,now=None):
     return d,cid
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("queue",type=Path);p.add_argument("--out",type=Path,required=True);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("queue",type=Path);p.add_argument("--out",type=Path,required=True);p.add_argument("--render-existing",action="store_true");a=p.parse_args()
     d,cid=load_queue(a.queue)
-    report=stage(d["source"],d["editor"],a.out,day=d["date_kst"].replace("-","."))
+    report=stage(d["source"],d["editor"],a.out,day=d["date_kst"].replace("-","."),render_existing=a.render_existing)
     assert report["id"]==cid and report["publish"] is False
-    print("DAILY_QUEUE_STAGED "+json.dumps({"id":cid,"date":d["date_kst"],"status":"REVIEW_REQUIRED","api_calls":0,"published":False}))
+    print("DAILY_QUEUE_STAGED "+json.dumps({"id":cid,"date":d["date_kst"],"status":"REVIEW_REQUIRED","api_calls":0,"published":False,"site_candidate":not a.render_existing}))
 if __name__=="__main__":main()
