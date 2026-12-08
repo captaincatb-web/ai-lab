@@ -1,0 +1,102 @@
+{
+  "date_kst": "2026-12-09",
+  "source": {
+    "url": "https://openai.com/index/millennium-expands-openai-access",
+    "publisher": "OpenAI",
+    "date": "2026-12-08T00:00:00+00:00",
+    "title": "투자회사 밀레니엄, 오픈AI와 협력 확대",
+    "summary": "공식 원문 근거: multiyear agreement; research and analysis; applied AI engineers.",
+    "facts": [
+      "글로벌 대체투자 회사 밀레니엄은 오픈에이아이와 다년간 협력 계약을 맺고 챗지피티와 코덱스 접근을 확대합니다.",
+      "밀레니엄의 투자와 기술 및 운영팀은 기존에도 연구와 분석 등 복잡한 업무에 오픈에이아이 모델을 활용해 왔습니다.",
+      "오픈에이아이의 응용 인공지능 엔지니어는 밀레니엄의 기술 및 사업 책임자와 활용 기회를 계속 발굴합니다."
+    ],
+    "evidence": [
+      "multiyear agreement",
+      "research and analysis",
+      "applied AI engineers"
+    ],
+    "fixture": false
+  },
+  "editor": {
+    "summary": "투자회사 밀레니엄이 오픈에이아이와 협력을 확대해 직원들의 인공지능 활용을 지원합니다.",
+    "practical": "기업에서는 연구와 분석 업무부터 인공지능 활용 가능성을 검토해 보세요.",
+    "caution": "계약 금액과 투자 성과는 발표되지 않았으며 수익 개선을 보장하지 않습니다.",
+    "hook": "글로벌 투자회사는 인공지능을 어떻게 활용하고 있을까요?",
+    "cta": "실제 업무에 적용할 때는 결과의 정확성을 따로 확인하세요.",
+    "presentation": [
+      {
+        "headline": "투자회사의 인공지능 활용",
+        "key": "밀레니엄",
+        "caption": "투자회사가 협력을 확대합니다",
+        "voice": "글로벌 투자회사 밀레니엄이 오픈에이아이와 협력을 확대합니다."
+      },
+      {
+        "headline": "협력의 핵심",
+        "key": "다년 계약",
+        "caption": "챗지피티와 코덱스 접근 확대",
+        "voice": "다년 계약으로 챗지피티와 코덱스 접근을 확대하는 건데요."
+      },
+      {
+        "headline": "기존 활용 분야",
+        "key": "연구와 분석",
+        "caption": "투자와 기술 및 운영팀",
+        "voice": "이미 투자와 기술 및 운영팀에서 연구와 분석에 활용해 왔습니다."
+      },
+      {
+        "headline": "함께 찾는 활용 기회",
+        "key": "응용 기술 지원",
+        "caption": "엔지니어와 사업 책임자 협업",
+        "voice": "앞으로도 오픈에이아이 엔지니어가 현업 책임자와 활용 기회를 찾습니다."
+      },
+      {
+        "headline": "성과는 별도 확인",
+        "key": "수익 보장 아님",
+        "caption": "계약 금액과 성과는 미공개",
+        "voice": "다만 계약 금액이나 투자 성과는 이번 발표에서 공개하지 않았습니다."
+      }
+    ],
+    "deep_dive": [
+      {
+        "kind": "background",
+        "heading": "기존 협력의 연장선",
+        "body": "밀레니엄은 대체투자 회사로 오픈에이아이 모델을 일찍 도입했습니다. 이번 발표는 기존 연구와 분석 업무에서 이어진 협력을 확대하는 내용입니다."
+      },
+      {
+        "kind": "concept",
+        "heading": "어떤 도구를 확대하나",
+        "body": "챗지피티는 대화형 인공지능 도구이고 코덱스는 소프트웨어 개발을 돕는 도구입니다. 이번 계약은 두 도구와 전문 기술 지원에 대한 접근 확대를 포함합니다."
+      },
+      {
+        "kind": "mechanism",
+        "heading": "현업과 기술팀의 협업",
+        "body": "오픈에이아이의 응용 인공지능 엔지니어가 밀레니엄의 기술 및 사업 책임자와 함께 활용 기회를 찾습니다. 구체적인 시스템 구성은 공개되지 않았습니다."
+      },
+      {
+        "kind": "meaning",
+        "heading": "기업 도입에서 살펴볼 점",
+        "body": "도구 제공뿐 아니라 현업에서 활용할 업무를 찾는 과정도 협력의 일부입니다. 다른 기업도 적용할 업무와 검증 기준을 먼저 정하는 방식을 고려할 수 있습니다."
+      },
+      {
+        "kind": "limitations",
+        "heading": "투자 수익과는 구분",
+        "body": "공식 발표에는 계약 금액이나 투자 수익률 개선 수치가 없습니다. 협력 확대가 실제 투자 성과로 이어졌다고 해석할 근거는 아직 부족합니다."
+      }
+    ],
+    "editorial_review": {
+      "reviewer": "AI_EDITORIAL_REVIEW",
+      "verdict": "PASS",
+      "checks": {
+        "source_accuracy": true,
+        "plain_korean": true,
+        "first_three_seconds": true,
+        "one_message_per_scene": true,
+        "no_redundancy": true,
+        "audience_relevance": true
+      },
+      "note": "공식 발표 본문을 재조회하여 계약 범위, 기존 활용, 기술 협업을 대조했습니다. 성과 수치 추정은 제외했고 연속 원고의 흐름을 검토했습니다. 동일 AI의 편집 단계이며 실제 음성 검수는 별도입니다."
+    }
+  },
+  "reviewed_at": "2026-12-08T18:27:30Z",
+  "review_note": "12월 8일 공식 발표 원문 두 차례 직접 확인. 기존 main 및 12월 6~8일 큐 URL 중복 없음. KB-0003/0004/0006 적용, 신규 생성 API 없음."
+}
