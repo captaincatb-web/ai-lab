@@ -1,0 +1,58 @@
+name: Dec 8 recovery review only
+on:
+  push:
+    branches: ['fix/daily-replay-private-handoff-20261208']
+    paths: ['.github/workflows/daily-recovery-review-20261208.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ai-lab-daily-queue-render
+  cancel-in-progress: false
+jobs:
+  review:
+    if: github.repository == 'captaincatb-web/ai-lab' && github.run_attempt == 1 && github.event.head_commit.message == 'Test Dec 8 render-only recovery on reviewed branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check exact date and immutable existing queue
+        run: |
+          set -eu
+          test "$(TZ=Asia/Seoul date +%F)" = 2026-12-08
+          git diff --exit-code b69ddda3704c8c047807d727b34e829c1d400ead HEAD -- production/daily-queue/2026-12-08.json
+      - name: Run regression tests without API or secrets
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_daily_queue.py' -v
+          python3 -m unittest discover -s scripts -p 'test_daily_private_upload.py' -v
+      - name: Stage same existing article for video only
+        run: |
+          git fetch origin main
+          git show origin/main:content.js > content.js
+          git show origin/main:template.html > template.html
+          python3 scripts/daily_queue.py production/daily-queue/2026-12-08.json --out daily-candidate --render-existing
+          test ! -e daily-candidate/index.html
+          test ! -e daily-candidate/content.js
+      - name: Install existing pinned rendering tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-nanum
+          python3 -m pip install --disable-pip-version-check 'supertonic==1.2.2' 'Pillow==11.3.0' 'huggingface_hub==0.34.4'
+      - name: Fetch existing pinned public TTS model
+        run: |
+          python3 - <<'PY'
+          from huggingface_hub import snapshot_download
+          snapshot_download(repo_id="supertone-oss-archive/supertonic-3",revision="aafc6e32416a594460b32413efc49d7fe4ce6d46",local_dir="tts-model")
+          PY
+      - name: Render and validate review candidate only
+        run: |
+          python3 scripts/render_daily_shorts.py daily-candidate --model-dir tts-model
+          python3 scripts/daily_media_qa.py daily-candidate
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dec8-recovery-review-only
+          path: daily-candidate/
+          retention-days: 7
