@@ -47,6 +47,9 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y ffmpeg fonts-nanum
           python3 -m pip install --disable-pip-version-check 'supertonic==1.2.2' 'Pillow==11.3.0' 'huggingface_hub==0.34.4'
+      - name: Run synthetic audio regression checks
+        if: steps.candidate.outputs.ready == 'true'
+        run: python3 scripts/test_audio_regression.py
       - name: Fetch pinned public TTS model
         if: steps.candidate.outputs.ready == 'true'
         run: |
