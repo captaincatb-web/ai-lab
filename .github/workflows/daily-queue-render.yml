@@ -57,6 +57,9 @@ jobs:
       - name: Render candidate (no upload or publication)
         if: steps.candidate.outputs.ready == 'true'
         run: python3 scripts/render_daily_shorts.py daily-candidate --model-dir tts-model
+      - name: Bounded audio gain repair (candidate only)
+        if: steps.candidate.outputs.ready == 'true'
+        run: python3 scripts/repair_candidate_audio.py daily-candidate
       - name: Check rendered video and audio
         if: steps.candidate.outputs.ready == 'true'
         run: python3 scripts/daily_media_qa.py daily-candidate
@@ -65,4 +68,14 @@ jobs:
         with:
           name: daily-source-reviewed-candidate
           path: daily-candidate/
+          retention-days: 7
+      - name: Preserve audio diagnostics (not a publishable candidate)
+        if: always() && steps.candidate.outputs.ready == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: daily-audio-diagnostics
+          path: |
+            daily-candidate/audio-correction.json
+            daily-candidate/audio-qa-diagnostic.json
+          if-no-files-found: ignore
           retention-days: 7
