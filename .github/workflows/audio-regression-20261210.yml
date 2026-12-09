@@ -1,0 +1,29 @@
+name: Audio QA synthetic regression (no publication)
+on:
+  push:
+    branches: ['fix/audio-qa-20261210']
+    paths: ['.github/workflows/audio-regression-20261210.yml']
+permissions:
+  contents: read
+concurrency:
+  group: audio-regression-20261210
+  cancel-in-progress: false
+jobs:
+  synthetic-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install same rendering dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          python3 -m pip install --disable-pip-version-check 'supertonic==1.2.2' 'Pillow==11.3.0' 'huggingface_hub==0.34.4'
+      - name: Run synthetic regression, no source queue or TTS inference
+        run: |
+          ffmpeg -version | head -n 1
+          python3 scripts/test_audio_regression.py
+      - name: Verify original queue tests
+        run: python3 -m unittest discover -s scripts -p 'test_daily_queue.py' -v
